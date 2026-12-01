@@ -17,12 +17,7 @@ const ProductInfo = ({
 
   return (
     <S.Wrapper>
-      <S.CategoryRow>
-        {category && <S.Category>{category}</S.Category>}
-        <S.MobileShareSlot>
-          <ProductShareButton onShare={onShare} />
-        </S.MobileShareSlot>
-      </S.CategoryRow>
+      {category && <S.Category>{category}</S.Category>}
 
       <S.Title>{name}</S.Title>
 
@@ -33,7 +28,12 @@ const ProductInfo = ({
         {safeRating.toFixed(1)} · 리뷰 {safeCount.toLocaleString("ko-KR")}개
       </S.RatingRow>
 
-      <S.Price>₩ {safePrice.toLocaleString("ko-KR")}</S.Price>
+      <S.PriceRow>
+        <S.Price>₩ {safePrice.toLocaleString("ko-KR")}</S.Price>
+        <S.MobileShareSlot>
+          <ProductShareButton onShare={onShare} />
+        </S.MobileShareSlot>
+      </S.PriceRow>
 
       {description && (
         <S.DescBox>

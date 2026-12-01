@@ -6,13 +6,6 @@ export const Wrapper = styled.div(({ theme }) => ({
   gap: theme.spacing.lg,
 }));
 
-export const CategoryRow = styled.div({
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "center",
-  minWidth: 0,
-});
-
 export const MobileShareSlot = styled.div(({ theme }) => ({
   display: "none",
 
@@ -65,6 +58,14 @@ export const RatingRow = styled.p(({ theme }) => ({
 export const Stars = styled.span(({ theme }) => ({
   display: "inline-flex",
   color: theme.colors.emphasis,
+}));
+
+export const PriceRow = styled.div(({ theme }) => ({
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  gap: theme.spacing.sm,
+  minWidth: 0,
 }));
 
 export const Price = styled.strong(({ theme }) => ({
