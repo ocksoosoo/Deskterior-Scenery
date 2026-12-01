@@ -1,4 +1,5 @@
 import { HeartIcon } from "../icons/Icons";
+import ProductShareButton from "./ProductShareButton";
 import { getWishLabel, getCheckoutText, getCheckoutTitle } from "./ctaLabels";
 import * as S from "../../styles/ProductDetail/PurchaseBox.styles";
 
@@ -8,6 +9,7 @@ const PurchaseBox = ({
   onQuantityChange,
   onAddToCart,
   onCheckout,
+  onShare,
   isWished = false,
   onToggleWish,
   wishPending = false,
@@ -72,6 +74,7 @@ const PurchaseBox = ({
         >
           <HeartIcon filled={isWished} width={24} height={24} />
         </S.WishButton>
+        <ProductShareButton onShare={onShare} />
       </S.ButtonRow>
 
       <S.CheckoutButton

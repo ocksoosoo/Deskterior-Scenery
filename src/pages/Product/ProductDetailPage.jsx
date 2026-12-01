@@ -11,6 +11,7 @@ import ProductDetailContent from "../../components/product/ProductDetailContent"
 import ReviewSection from "../../components/review/ReviewSection";
 import PaymentModal from "../../components/common/PaymentModal";
 import useLoadingStore from "../../store/UseLoadingStore";
+import useProductShare from "../../hook/useProductShare";
 import {
   showSuccessToast,
   showFailToast,
@@ -46,6 +47,11 @@ const ProductDetailPage = () => {
 
   const [product, setProduct] = useState(null);
   const [productError, setProductError] = useState(false);
+
+  const handleShare = useProductShare({
+    productId: product?.id,
+    productName: product?.name,
+  });
 
   // ProductCard와 동일한 전역 스토어를 사용
 
@@ -305,6 +311,7 @@ const ProductDetailPage = () => {
                 reviewCount={reviewCount}
                 price={product.price}
                 description={product.description}
+                onShare={handleShare}
               />
               <PurchaseBox
                 quantity={quantity}
@@ -312,6 +319,7 @@ const ProductDetailPage = () => {
                 onQuantityChange={setQuantity}
                 onAddToCart={handleAddToCart}
                 onCheckout={handleCheckout}
+                onShare={handleShare}
                 isWished={isWished}
                 onToggleWish={handleToggleWish}
                 wishPending={isWishlistPending}

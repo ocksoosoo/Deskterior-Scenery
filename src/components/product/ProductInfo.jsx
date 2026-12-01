@@ -1,4 +1,5 @@
 import StarRating from "../common/StarRating";
+import ProductShareButton from "./ProductShareButton";
 import * as S from "../../styles/ProductDetail/ProductInfo.styles";
 
 const ProductInfo = ({
@@ -8,6 +9,7 @@ const ProductInfo = ({
   reviewCount = 0,
   price = 0,
   description = "",
+  onShare,
 }) => {
   const safeRating = Math.min(5, Math.max(0, Number(rating) || 0));
   const safePrice = Number(price) || 0;
@@ -15,7 +17,12 @@ const ProductInfo = ({
 
   return (
     <S.Wrapper>
-      {category && <S.Category>{category}</S.Category>}
+      <S.CategoryRow>
+        {category && <S.Category>{category}</S.Category>}
+        <S.MobileShareSlot>
+          <ProductShareButton onShare={onShare} />
+        </S.MobileShareSlot>
+      </S.CategoryRow>
 
       <S.Title>{name}</S.Title>
 
