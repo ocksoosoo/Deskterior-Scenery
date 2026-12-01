@@ -1,19 +1,12 @@
-import useAuthStore from "../store/UseAuthStore";
-import useWishlistStore from "../store/wishlistStore";
 import { z } from "zod";
 import { signupSchema } from "../schema/AuthSchema";
 import { useState, useEffect, useRef } from "react";
-import { useLocation, Link } from "react-router";
+import { useLocation } from "react-router";
 import useLoadingStore from "../store/UseLoadingStore";
-import useCartStore from "../store/cartStore";
+import useLogout from "../hook/useLogout";
+import { clearAuthSession } from "../utils/clearAuthSession";
 import useToggle from "../hook/useToggle";
-import {
-  logout,
-  getMe,
-  updateMe,
-  updatePassword,
-  deleteMe,
-} from "../api/authApi";
+import { getMe, updateMe, updatePassword, deleteMe } from "../api/authApi";
 import {
   showSuccessToast,
   showFailToast,
@@ -78,13 +71,8 @@ const ChangePasswordSchema = z.object({
 function Mypage() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-
+  const logout = useLogout();
   const finishPageLoading = useLoadingStore((state) => state.finishPageLoading);
-
-  const clearUser = useAuthStore((state) => state.clearUser);
-  const clearWishlist = useWishlistStore((state) => state.clearWishlist);
-  const clearLocalCart = useCartStore((s) => s.clearLocalCart);
-
   const [isLogOutModalOpen, setIsLogOutModalOpen] = useState(false);
   const [isDeleteUserModalOpen, setIsDeleteUserModalOpen] = useState(false);
   const [isPasswordChangeModalOpen, setIsPasswordChangeModalOpen] =
@@ -219,27 +207,14 @@ function Mypage() {
   };
 
   const handleLogout = async () => {
-    try {
-      await logout();
-      localStorage.removeItem("token");
-      clearUser();
-      clearWishlist();
-      clearLocalCart();
-      setIsLogOutModalOpen(false);
-      showSuccessToast("로그아웃되었습니다.");
-      navigate("/");
-    } catch (error) {
-      showFailToast("로그아웃에 실패했습니다.");
-    }
+    setIsLogOutModalOpen(false);
+    await logout();
   };
 
   const handleDeleteUser = async () => {
     try {
       await deleteMe();
-      localStorage.removeItem("token");
-      clearUser();
-      clearWishlist();
-      clearLocalCart();
+      clearAuthSession();
       showSuccessToast("회원 탈퇴가 완료되었습니다.");
       navigate("/");
     } catch (error) {

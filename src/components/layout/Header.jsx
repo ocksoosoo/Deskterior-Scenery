@@ -2,7 +2,7 @@ import useAuthStore from "../../store/UseAuthStore";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router";
-import { logout } from "../../api/authApi";
+import useLogout from "../../hook/useLogout";
 import {
   BasketIcon,
   LoginIcon,
@@ -12,7 +12,6 @@ import {
   MenuIcon,
 } from "../icons/Icons";
 import useCartStore from "../../store/cartStore";
-import useWishlistStore from "../../store/wishlistStore";
 import useCategoriesStore from "../../store/categoriesStore";
 import {
   fetchCategoryProducts,
@@ -20,9 +19,7 @@ import {
 } from "../../utils/categoryProductsCache";
 import { readLastPageMap } from "../../utils/categoryLastPage";
 import { DEFAULT_SORT } from "../../data/sortOptions";
-import { showFailToast, showSuccessToast } from "../common/ShowToast";
 import Modal from "../common/Modal";
-import { useNavigate } from "react-router";
 import {
   HeaderSection,
   Logo,
@@ -75,7 +72,6 @@ function prefetchCategory(categoryId) {
 }
 
 const Header = () => {
-  const navigate = useNavigate();
   const { pathname } = useLocation();
   const MENU_TRANSITION_MS = 280;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -148,15 +144,13 @@ const Header = () => {
   // 스토어에서 cartiTRem 가져옴
   const cartItems = useCartStore((s) => s.cartItems);
   const syncCartWithServer = useCartStore((s) => s.syncCartWithServer);
-  const clearLocalCart = useCartStore((s) => s.clearLocalCart);
 
   // 로그인 확인
   const user = useAuthStore((state) => state.user);
+  const logout = useLogout();
 
-  const clearUser = useAuthStore((state) => state.clearUser);
   // 뱃지 갯수 계산
   const cartCount = cartItems.length;
-  const clearWishlist = useWishlistStore((state) => state.clearWishlist);
 
   // 스토어가 앱 전체에서 딱 한 번만 요청/캐시하므로, 다른 페이지에서 이미
   // 불러왔다면 여기선 다시 요청하지 않고 캐시된 값을 그대로 씀
@@ -185,22 +179,7 @@ const Header = () => {
   const handleLogout = async () => {
     setIsLogoutModalOpen(false);
     closeMenu();
-
-    try {
-      await logout();
-    } catch (error) {
-      console.error("로그아웃 API 실패:", error);
-      showFailToast("로그아웃에 실패했습니다.");
-    } finally {
-      // 서버 요청 성공/실패와 상관없이 로컬(토큰·유저·장바구니·찜)은 항상 정리한다
-      localStorage.removeItem("token");
-      clearUser();
-      clearLocalCart();
-      clearWishlist();
-
-      showSuccessToast("로그아웃되었습니다.");
-      navigate("/");
-    }
+    await logout();
   };
 
   return (
