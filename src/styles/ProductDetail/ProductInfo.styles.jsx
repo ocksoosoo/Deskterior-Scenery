@@ -6,7 +6,23 @@ export const Wrapper = styled.div(({ theme }) => ({
   gap: theme.spacing.lg,
 }));
 
-// 상품 정보 하단 구분 바
+export const CategoryRow = styled.div({
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  minWidth: 0,
+});
+
+export const MobileShareSlot = styled.div(({ theme }) => ({
+  display: "none",
+
+  [theme.media.mobile]: {
+    display: "flex",
+    alignItems: "center",
+    flexShrink: 0,
+  },
+}));
+
 export const Divider = styled.div(({ theme }) => ({
   height: "0.0625rem",
   alignSelf: "stretch",
