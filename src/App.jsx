@@ -5,6 +5,7 @@ import { Routes, Route, useLocation } from "react-router";
 import { getMe } from "./api/authApi";
 import useAuthStore from "./store/UseAuthStore";
 import useLoadingStore from "./store/UseLoadingStore";
+import useWishlistStore from "./store/wishlistStore";
 import { clearAuthSession } from "./utils/clearAuthSession";
 import categories from "./data/categories";
 import Toast from "./components/common/Toast";
@@ -24,8 +25,10 @@ const ProductDetailPage = lazy(
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 function App() {
+  const user = useAuthStore((state) => state.user);
   const setUser = useAuthStore((state) => state.setUser);
   const location = useLocation();
+  const fetchWishlist = useWishlistStore((state) => state.fetchWishlist);
   const readyPage = useLoadingStore((state) => state.readyPage);
   const startPageLoading = useLoadingStore((state) => state.startPageLoading);
   const isPageLoading = readyPage !== location.pathname;
@@ -60,6 +63,27 @@ function App() {
       ignore = true;
     };
   }, [setUser]);
+
+  useEffect(() => {
+    if (!user) return;
+
+    let ignore = false;
+    const token = localStorage.getItem("token");
+
+    fetchWishlist().catch(() => {
+      if (
+        !ignore &&
+        useAuthStore.getState().user === user &&
+        localStorage.getItem("token") === token
+      ) {
+        showFailToast("찜 목록 조회 실패");
+      }
+    });
+
+    return () => {
+      ignore = true;
+    };
+  }, [user, fetchWishlist]);
 
   return (
     <MotionConfig reducedMotion="user">

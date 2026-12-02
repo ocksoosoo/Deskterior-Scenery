@@ -3,7 +3,6 @@ import { useTheme } from "@emotion/react";
 import { BasketIcon, HeartIcon, StarIcon } from "../icons/Icons";
 import Badge from "../common/Badge";
 import { showSuccessToast, showFailToast } from "../common/ShowToast";
-import { wishlistApi } from "../../api/wishlistApi";
 import useWishlistStore from "../../store/wishlistStore";
 import useCartStore from "../../store/cartStore";
 import PRODUCT_NAME_KO from "../../data/productNamesKo";
@@ -18,7 +17,6 @@ const ProductCard = ({
   showCategory = false,
   isBest = false,
   isNew = false,
-
   background,
   imagePriority = false,
 }) => {
@@ -48,28 +46,23 @@ const ProductCard = ({
     setIsWishlitPending(true);
 
     try {
-      const response = liked
-        ? await wishlistApi.removeWishlistItem(product.id)
-        : await wishlistApi.addWishlistItem(product.id);
+      const result = await toggleLike(product.id, liked);
 
-      if (!response.success) {
-        throw new Error(response.message || "위시리스트 등록에 실패했습니다.");
-      }
-
-      toggleLike(product.id);
-
-      if (liked) {
-        onWishlistRemove?.(product.id);
-      }
+      if (!result) return;
+      if (!result.liked) onWishlistRemove?.(product.id);
 
       showSuccessToast(
-        liked
-          ? "위시리스트에서 삭제되었습니다."
-          : "위시리스트에 추가되었습니다.",
+        result.liked
+          ? "위시리스트에 추가되었습니다."
+          : "위시리스트에서 삭제되었습니다.",
       );
     } catch (error) {
       console.error("위시리스트 변경 실패:", error);
-      showFailToast("로그인 후 이용할 수 있습니다.");
+      showFailToast(
+        error.message === "로그인 후 이용할 수 있습니다."
+          ? error.message
+          : "찜 변경에 실패했습니다.",
+      );
     } finally {
       setIsWishlitPending(false);
     }
