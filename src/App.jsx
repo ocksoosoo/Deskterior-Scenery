@@ -6,6 +6,7 @@ import useAuthStore from "./store/UseAuthStore";
 import useLoadingStore from "./store/UseLoadingStore";
 import useWishlistStore from "./store/wishlistStore";
 import useRestoreLogin from "./hook/useRestoreLogin";
+import ProtectedRoute from "./components/common/ProtectedRoute";
 import categories from "./data/categories";
 import Toast from "./components/common/Toast";
 import { showFailToast } from "./components/common/ShowToast";
@@ -25,7 +26,6 @@ const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 function App() {
   const user = useAuthStore((state) => state.user);
-  const authStatus = useAuthStore((state) => state.authStatus);
   const location = useLocation();
   const fetchWishlist = useWishlistStore((state) => state.fetchWishlist);
   const readyPage = useLoadingStore((state) => state.readyPage);
@@ -75,7 +75,11 @@ function App() {
             <Route path="/signup" element={<SignupForm />} />
             <Route
               path="/mypage"
-              element={authStatus === "checking" ? null : <MyPage />}
+              element={
+                <ProtectedRoute>
+                  <MyPage />
+                </ProtectedRoute>
+              }
             />
             {categories.map((category) => (
               <Route

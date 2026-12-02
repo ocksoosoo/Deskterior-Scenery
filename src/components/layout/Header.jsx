@@ -260,8 +260,8 @@ const Header = () => {
 
         <AuthIconButton
           as={Link}
-          to={user ? "/mypage" : "/login"}
-          aria-label={user ? "로그인 시 마이페이지" : "비로그인 시 로그인"}
+          to="/mypage"
+          aria-label="마이페이지"
           title="마이페이지"
         >
           <CartIconWrapper>
@@ -316,10 +316,8 @@ const Header = () => {
                   </>
                 )}
                 <MobileMenuPersonButton
-                  to={user ? "/mypage" : "/login"}
-                  aria-label={
-                    user ? "로그인 시 마이페이지" : "비로그인 시 로그인"
-                  }
+                  to="/mypage"
+                  aria-label="마이페이지"
                   title="마이페이지"
                   onClick={closeMenu}
                 >
