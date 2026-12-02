@@ -3,13 +3,22 @@ import { clearCategoryProductsCache } from "../utils/categoryProductsCache";
 
 const useAuthStore = create((set) => ({
   user: null,
+  authStatus: "checking",
+
   setUser: (user) => {
     clearCategoryProductsCache();
-    set({ user });
+    set({
+      user: user ?? null,
+      authStatus: user ? "authenticated" : "unauthenticated",
+    });
   },
+
   clearUser: () => {
     clearCategoryProductsCache();
-    set({ user: null });
+    set({
+      user: null,
+      authStatus: "unauthenticated",
+    });
   },
 }));
 
