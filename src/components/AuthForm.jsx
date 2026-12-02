@@ -59,6 +59,7 @@ function AuthForm({ mode, onSubmit }) {
   const termsRef = useRef(null);
   const privacyRef = useRef(null);
   const currentIdRef = useRef("");
+  const isLoginSubmittingRef = useRef(false);
 
   const { terms, privacy, marketing } = formData;
   const isAllChecked = terms && privacy && marketing;
@@ -66,24 +67,27 @@ function AuthForm({ mode, onSubmit }) {
   const submitForm = async (e) => {
     e.preventDefault();
 
+    if (mode === "login" && isLoginSubmittingRef.current) return;
+
     const data = { ...formData };
 
-    if (!dataCheckForm(data)) {
-      return;
-    }
+    if (!dataCheckForm(data)) return;
 
     if (mode === "signup") {
       data.firstName = data.firstName.trim();
       data.lastName = data.lastName.trim();
 
-      if (data.contact) {
-        data.contact = formatPhoneNumber(data.contact);
-      }
+      if (data.contact) data.contact = formatPhoneNumber(data.contact);
+
       delete data.passwordConfirm;
     }
 
+    if (mode === "login") isLoginSubmittingRef.current = true;
+
     try {
-      await onSubmit(data);
+      const result = await onSubmit(data);
+
+      if (mode === "login" && result === false) return;
 
       resetUser();
 
@@ -97,6 +101,10 @@ function AuthForm({ mode, onSubmit }) {
     } catch (error) {
       setMessage(error.message);
       setShakingButton(true);
+    } finally {
+      if (mode === "login") {
+        isLoginSubmittingRef.current = false;
+      }
     }
   };
 

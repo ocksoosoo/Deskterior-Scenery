@@ -5,6 +5,7 @@ import { Routes, Route, useLocation } from "react-router";
 import { getMe } from "./api/authApi";
 import useAuthStore from "./store/UseAuthStore";
 import useLoadingStore from "./store/UseLoadingStore";
+import { clearAuthSession } from "./utils/clearAuthSession";
 import categories from "./data/categories";
 import Toast from "./components/common/Toast";
 import CommonLayout from "./pages/commonLayout";
@@ -23,10 +24,7 @@ const ProductDetailPage = lazy(
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 function App() {
-  const user = useAuthStore((state) => state.user);
   const setUser = useAuthStore((state) => state.setUser);
-  const clearUser = useAuthStore((state) => state.clearUser);
-
   const location = useLocation();
   const readyPage = useLoadingStore((state) => state.readyPage);
   const startPageLoading = useLoadingStore((state) => state.startPageLoading);
@@ -37,11 +35,13 @@ function App() {
   }, [location.pathname, startPageLoading]);
 
   useEffect(() => {
+    let ignore = false;
+
     const restoreLogin = async () => {
       const token = localStorage.getItem("token");
 
       if (!token) {
-        clearUser();
+        clearAuthSession();
         return;
       }
 
@@ -50,15 +50,16 @@ function App() {
 
         setUser(result.userInfo);
       } catch (error) {
-        localStorage.removeItem("token");
-        clearUser();
+        if (ignore || localStorage.getItem("token") !== token) return;
 
-        console.error("로그인 상태 복구 실패:", error);
+        clearAuthSession();
       }
     };
-
     restoreLogin();
-  }, [setUser, clearUser]);
+    return () => {
+      ignore = true;
+    };
+  }, [setUser]);
 
   return (
     <MotionConfig reducedMotion="user">

@@ -1,10 +1,12 @@
 import AuthForm from "../components/AuthForm";
 import { login } from "../api/authApi";
-import useCartStore from "../store/cartStore";
-//import loginbanner from "../assets/loginbanner.webp";
 import loginbanner from "../assets/login_image.webp";
 import useAuthStore from "../store/UseAuthStore";
 import usePageLoading from "../hook/usePageLoading";
+import useCartMerge from "../hook/useCartMerge";
+import Modal from "../components/common/Modal";
+import { IconShoppingCart } from "@tabler/icons-react";
+import { createPortal } from "react-dom";
 
 import {
   LoginPage,
@@ -21,23 +23,21 @@ function LoginForm() {
   usePageLoading();
 
   // 장바구니 병합 함수
-  const { mergeLocalCartToServer } = useCartStore();
+  const {
+    isMergeModalOpen,
+    requestMergeDecision,
+    resolveMergeDecision,
+    syncCart,
+  } = useCartMerge();
 
   const handleLogin = async (data) => {
     const result = await login(data);
-
+    const shouldMerge = await requestMergeDecision();
+    if (shouldMerge === null) return false;
     localStorage.setItem("token", result.token);
-
     setUser(result.userInfo);
-
-    // 장바구니 로컬데이터 옮김
-    try {
-      await mergeLocalCartToServer();
-    } catch (error) {
-      console.error("장바구니 병합 중 에러 발생:", error);
-    }
-
-    return true;
+    const isLoginPageMounted = await syncCart(shouldMerge);
+    return isLoginPageMounted && localStorage.getItem("token") === result.token;
   };
 
   return (
@@ -61,6 +61,25 @@ function LoginForm() {
           </SignupLink>
         </LoginCard>
       </LoginPage>
+
+      {isMergeModalOpen &&
+        createPortal(
+          <Modal
+            title="Merge Cart?"
+            description={
+              "비회원 장바구니에 담긴 상품이 있습니다.\n회원 장바구니로 옮기시겠습니까?"
+            }
+            cancelText="건너뛰기"
+            cancelTitle="장바구니 병합 건너뛰기"
+            confirmText="상품 병합"
+            confirmTitle="상품 병합"
+            icon={<IconShoppingCart size={24} color="#C8473F" />}
+            closeOnOverlayClick={false}
+            onClose={() => resolveMergeDecision(false)}
+            onConfirm={() => resolveMergeDecision(true)}
+          />,
+          document.body,
+        )}
     </>
   );
 }
