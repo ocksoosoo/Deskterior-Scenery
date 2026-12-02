@@ -3,250 +3,474 @@ import { persist } from "zustand/middleware";
 import { cartApi } from "../api/cartApi";
 import useAuthStore from "./UseAuthStore";
 
-// 로그인 여부
 const checkIsLoggedIn = () => !!useAuthStore.getState().user;
 
-// 장바구니 저장
+const isGuestItem = (item) => String(item.cartItemId).startsWith("local_");
+
+let cartSessionVersion = 0;
+let cartRequestId = 0;
+let mergingSession = null;
+
+const getMemberSession = () => {
+  const user = useAuthStore.getState().user;
+  const token = localStorage.getItem("token");
+
+  if (!user || !token) return null;
+
+  return { user, token, version: cartSessionVersion };
+};
+
+const isCurrentSession = (session) =>
+  session.version === cartSessionVersion &&
+  session.user === useAuthStore.getState().user &&
+  session.token === localStorage.getItem("token");
+
+const getOwnerId = (session) =>
+  session.user.id == null ? null : String(session.user.id);
+
+const createMemberSelection = (session, ids) => {
+  const ownerId = getOwnerId(session);
+
+  return ownerId !== null && ids.length > 0 ? { ownerId, ids } : null;
+};
+
 const useCartStore = create(
   persist(
-    (set, get) => ({
-      cartItems: [],
-      unselectedItemIds: [], // 체크 해제만 기억
-      isLoading: false,
-      error: null,
+    (set, get) => {
+      const getActionSession = () => {
+        const session = getMemberSession();
 
-      // 에러 초기화
-      clearError: () => set({ error: null }),
-
-      // 체크박스 토글 액션
-      toggleItemSelection: (cartItemId) =>
-        set((state) => ({
-          unselectedItemIds: state.unselectedItemIds.includes(cartItemId)
-            ? state.unselectedItemIds.filter((id) => id !== cartItemId) // 해제 목록에서 제거
-            : [...state.unselectedItemIds, cartItemId], // 해제 목록에 추가
-        })),
-
-      // 전체 선택 / 해제 액션
-      setAllSelected: (isSelected, allAvailableIds = []) =>
-        set(() => ({
-          unselectedItemIds: isSelected ? [] : allAvailableIds,
-        })),
-
-      // 서버 장바구니 조회
-      fetchCart: async () => {
-        if (!checkIsLoggedIn()) return; // 비회원 로컬 유지
-        set({ isLoading: true, error: null });
-        try {
-          const res = await cartApi.getCart();
-          set({ cartItems: res.data, isLoading: false });
-        } catch (err) {
-          set({ error: err.message, isLoading: false });
+        if (
+          get().isMerging ||
+          (!session && (checkIsLoggedIn() || localStorage.getItem("token")))
+        ) {
+          throw new Error("장바구니를 동기화 중입니다.");
         }
-      },
 
-      //  장바구니 담기
-      addToCart: async (product, quantity = 1) => {
-        if (checkIsLoggedIn()) {
-          try {
-            await cartApi.addToCart(product.productId, quantity);
-            await get().fetchCart();
-          } catch (err) {
-            set({ error: err.message });
-            throw err;
-          }
+        return session;
+      };
+
+      const setCart = (cartItems, unselectedItemIds, session) => {
+        if (session) {
+          if (!isCurrentSession(session))
+            throw new Error("로그인 상태가 변경되었습니다.");
+
+          set({
+            cartItems,
+            unselectedItemIds,
+            memberSelection: createMemberSelection(session, unselectedItemIds),
+          });
         } else {
-          // 비회원 로컬 처리
-          set((state) => {
-            const existing = state.cartItems.find(
-              (i) => i.productId === product.productId,
+          set({
+            cartItems,
+            unselectedItemIds,
+            guestCartItems: cartItems,
+            guestUnselectedItemIds: unselectedItemIds,
+          });
+        }
+      };
+
+      const runMemberAction = async (session, action) => {
+        try {
+          await action();
+        } catch (err) {
+          if (isCurrentSession(session)) {
+            set({ error: err.message });
+          }
+          throw err;
+        }
+
+        if (!isCurrentSession(session))
+          throw new Error("로그인 상태가 변경되었습니다.");
+      };
+
+      const setSelection = (ids) => {
+        const session = getMemberSession();
+
+        if (
+          get().isMerging ||
+          (!session && (checkIsLoggedIn() || localStorage.getItem("token")))
+        )
+          return;
+
+        setCart(get().cartItems, ids, session);
+      };
+
+      return {
+        cartItems: [],
+        unselectedItemIds: [],
+        isLoading: false,
+        error: null,
+        guestCartItems: [],
+        guestUnselectedItemIds: [],
+        memberSelection: null,
+        memberCartLoaded: false,
+        isMerging: false,
+        clearError: () => set({ error: null }),
+        toggleItemSelection: (cartItemId) => {
+          const ids = get().unselectedItemIds;
+          setSelection(
+            ids.includes(cartItemId)
+              ? ids.filter((id) => id !== cartItemId)
+              : [...ids, cartItemId],
+          );
+        },
+
+        setAllSelected: (isSelected, allAvailableIds = []) =>
+          setSelection(isSelected ? [] : allAvailableIds),
+
+        fetchCart: async () => {
+          const session = getMemberSession();
+          if (!session || get().isMerging) return;
+          const requestId = ++cartRequestId;
+          const isCurrentRequest = () =>
+            isCurrentSession(session) && requestId === cartRequestId;
+
+          set({
+            isLoading: true,
+            error: null,
+            ...(!get().memberCartLoaded && {
+              cartItems: [],
+              unselectedItemIds: [],
+            }),
+          });
+
+          try {
+            const res = await cartApi.getCart();
+
+            if (!isCurrentRequest()) return;
+
+            const cartItems = res.data;
+            const selection = get().memberSelection;
+            const ids =
+              selection?.ownerId === getOwnerId(session) ? selection.ids : [];
+            const unselectedItemIds = ids.filter((id) =>
+              cartItems.some((item) => item.cartItemId === id),
             );
-            if (existing) {
-              return {
-                cartItems: state.cartItems.map((i) =>
-                  i.productId === product.productId
-                    ? { ...i, quantity: i.quantity + quantity }
-                    : i,
-                ),
-              };
+
+            set({
+              cartItems,
+              unselectedItemIds,
+              memberSelection: createMemberSelection(
+                session,
+                unselectedItemIds,
+              ),
+              memberCartLoaded: true,
+              isLoading: false,
+            });
+          } catch (err) {
+            if (isCurrentRequest()) {
+              set({
+                error: err.message,
+                isLoading: false,
+              });
             }
-            return {
-              cartItems: [
-                ...state.cartItems,
+          }
+        },
+
+        addToCart: async (product, quantity = 1) => {
+          const session = getActionSession();
+
+          if (session) {
+            await runMemberAction(session, () =>
+              cartApi.addToCart(product.productId, quantity),
+            );
+
+            if (!isCurrentSession(session))
+              throw new Error("로그인 상태가 변경되었습니다.");
+
+            await get().fetchCart();
+
+            if (!isCurrentSession(session))
+              throw new Error("로그인 상태가 변경되었습니다.");
+
+            return;
+          }
+
+          const { cartItems, unselectedItemIds } = get();
+          const existing = cartItems.find(
+            (i) => i.productId === product.productId,
+          );
+
+          const nextItems = existing
+            ? cartItems.map((i) =>
+                i.productId === product.productId
+                  ? { ...i, quantity: i.quantity + quantity }
+                  : i,
+              )
+            : [
+                ...cartItems,
                 {
                   ...product,
                   cartItemId: `local_${product.productId}`,
                   quantity,
                 },
-              ],
-            };
-          });
-        }
-      },
+              ];
 
-      // 수량 업데이트
-      updateQuantity: async (cartItemId, quantity) => {
-        if (quantity < 1) return;
-        if (checkIsLoggedIn()) {
-          try {
-            await cartApi.updateQuantity(cartItemId, quantity);
-            set((state) => ({
-              cartItems: state.cartItems.map((item) =>
-                item.cartItemId === cartItemId ? { ...item, quantity } : item,
-              ),
-            }));
-          } catch (err) {
-            set({ error: err.message });
-            throw err;
+          setCart(nextItems, unselectedItemIds, null);
+        },
+
+        updateQuantity: async (cartItemId, quantity) => {
+          if (quantity < 1) return;
+
+          const session = getActionSession();
+
+          if (session) {
+            await runMemberAction(session, () =>
+              cartApi.updateQuantity(cartItemId, quantity),
+            );
           }
-        } else {
-          set((state) => ({
-            cartItems: state.cartItems.map((item) =>
+
+          const { cartItems, unselectedItemIds } = get();
+
+          setCart(
+            cartItems.map((item) =>
               item.cartItemId === cartItemId ? { ...item, quantity } : item,
             ),
-          }));
-        }
-      },
+            unselectedItemIds,
+            session,
+          );
+        },
 
-      // 증가 / 감소
-      increaseQuantity: (cartItemId) => {
-        const item = get().cartItems.find((i) => i.cartItemId === cartItemId);
-        if (!item) return;
-        return get().updateQuantity(cartItemId, item.quantity + 1);
-      },
-      decreaseQuantity: (cartItemId) => {
-        const item = get().cartItems.find((i) => i.cartItemId === cartItemId);
-        if (!item || item.quantity <= 1) return;
-        return get().updateQuantity(cartItemId, item.quantity - 1);
-      },
+        increaseQuantity: (cartItemId) => {
+          const item = get().cartItems.find((i) => i.cartItemId === cartItemId);
 
-      // 개별 삭제
-      removeItem: async (cartItemId) => {
-        if (checkIsLoggedIn()) {
-          try {
-            await cartApi.removeItem(cartItemId);
-          } catch (err) {
-            set({ error: err.message });
-            throw err;
-          }
-        }
-        set((state) => ({
-          cartItems: state.cartItems.filter(
-            (item) => item.cartItemId !== cartItemId,
-          ),
-          // 상품 삭제 시 해제 리스트 청소
-          unselectedItemIds: state.unselectedItemIds.filter(
-            (id) => id !== cartItemId,
-          ),
-        }));
-      },
+          if (!item) return;
 
-      // 선택 삭제
-      removeSelectedItems: async (cartItemIds) => {
-        if (checkIsLoggedIn()) {
-          try {
-            await cartApi.removeSelectedItems(cartItemIds);
-          } catch (err) {
-            set({ error: err.message });
-            throw err;
-          }
-        }
-        set((state) => ({
-          cartItems: state.cartItems.filter(
-            (item) => !cartItemIds.includes(item.cartItemId),
-          ),
-        }));
-      },
+          return get().updateQuantity(cartItemId, item.quantity + 1);
+        },
 
-      // 전체 삭제
-      clearCart: async () => {
-        if (checkIsLoggedIn()) {
-          try {
-            await cartApi.clearCart();
-          } catch (err) {
-            set({ error: err.message });
-            throw err;
-          }
-        }
-        set({ cartItems: [], unselectedItemIds: [] }); // 초기화
-      },
+        decreaseQuantity: (cartItemId) => {
+          const item = get().cartItems.find((i) => i.cartItemId === cartItemId);
+          if (!item || item.quantity <= 1) return;
+          return get().updateQuantity(cartItemId, item.quantity - 1);
+        },
 
-      // 비회원 로컬 초기화
-      clearLocalCart: () => {
-        set({ cartItems: [], unselectedItemIds: [] }); // 초기화
-      },
+        removeItem: async (cartItemId) => {
+          const session = getActionSession();
 
-      // 회원/비회원 장바구니 병합
-      mergeLocalCartToServer: async () => {
-        const allLocalItems = get().cartItems;
-        const guestItems = allLocalItems.filter((item) =>
-          String(item.cartItemId).startsWith("local_"),
-        );
-
-        if (guestItems.length === 0) {
-          await get().fetchCart();
-          return;
-        }
-
-        const failed = [];
-        const succeeded = [];
-
-        for (const item of guestItems) {
-          try {
-            await cartApi.addToCart(item.productId, item.quantity);
-            succeeded.push(item.cartItemId);
-          } catch (err) {
-            failed.push(item);
-          }
-        }
-
-        // 통신 성공한 로컬 아이템 제거
-        if (succeeded.length > 0) {
-          set((state) => ({
-            cartItems: state.cartItems.filter(
-              (i) => !succeeded.includes(i.cartItemId),
-            ),
-          }));
-        }
-
-        await get().fetchCart();
-
-        if (failed.length > 0) {
-          set({
-            error: `${failed.length}개의 상품을 장바구니로 옮기지 못했습니다.`,
-          });
-        } else {
-          console.log("장바구니 병합 성공!");
-        }
-      },
-
-      // 장바구니 아이콘 숫자 동기화
-      syncCartWithServer: async () => {
-        if (!checkIsLoggedIn()) return;
-        try {
-          const res = await cartApi.getCartCount();
-          const serverCount = res.data ? res.data.count : res.count;
-          const localCount = get().cartItems.length;
-
-          // 갯수 다르면 다시 갱신
-          if (serverCount !== localCount) {
-            console.log(
-              `장바구니 동기화 중... (서버: ${serverCount}, 로컬: ${localCount})`,
+          if (session) {
+            await runMemberAction(session, () =>
+              cartApi.removeItem(cartItemId),
             );
-            await get().fetchCart();
           }
-        } catch (err) {
-          console.error("장바구니 뱃지 동기화 실패:", err);
-        }
-      },
-    }),
 
+          const { cartItems, unselectedItemIds } = get();
+
+          setCart(
+            cartItems.filter((item) => item.cartItemId !== cartItemId),
+            unselectedItemIds.filter((id) => id !== cartItemId),
+            session,
+          );
+        },
+
+        removeSelectedItems: async (cartItemIds) => {
+          const session = getActionSession();
+
+          if (session) {
+            await runMemberAction(session, () =>
+              cartApi.removeSelectedItems(cartItemIds),
+            );
+          }
+
+          const { cartItems, unselectedItemIds } = get();
+
+          setCart(
+            cartItems.filter((item) => !cartItemIds.includes(item.cartItemId)),
+            unselectedItemIds.filter((id) => !cartItemIds.includes(id)),
+            session,
+          );
+        },
+
+        clearCart: async () => {
+          const session = getActionSession();
+
+          if (session) {
+            await runMemberAction(session, () => cartApi.clearCart());
+          }
+
+          setCart([], [], session);
+        },
+
+        clearLocalCart: () => {
+          cartSessionVersion += 1;
+          cartRequestId += 1;
+          mergingSession = null;
+
+          set({
+            cartItems: [],
+            unselectedItemIds: [],
+            guestCartItems: [],
+            guestUnselectedItemIds: [],
+            memberSelection: null,
+            memberCartLoaded: false,
+            isLoading: false,
+            isMerging: false,
+            error: null,
+          });
+        },
+
+        restoreGuestCart: () => {
+          cartSessionVersion += 1;
+          cartRequestId += 1;
+          mergingSession = null;
+
+          set({
+            cartItems: get().guestCartItems,
+            unselectedItemIds: get().guestUnselectedItemIds,
+            memberSelection: null,
+            memberCartLoaded: false,
+            isLoading: false,
+            isMerging: false,
+            error: null,
+          });
+        },
+
+        mergeLocalCartToServer: async () => {
+          const session = getMemberSession();
+
+          if (!session) return;
+          if (mergingSession && isCurrentSession(mergingSession)) return;
+          mergingSession = session;
+          const guestItems = [...get().guestCartItems];
+          const selection = get().memberSelection;
+          cartRequestId += 1;
+
+          set({
+            cartItems: [],
+            unselectedItemIds: [],
+            memberSelection:
+              selection?.ownerId === getOwnerId(session) ? selection : null,
+            memberCartLoaded: false,
+            isMerging: true,
+            isLoading: true,
+            error: null,
+          });
+
+          let failedCount = 0;
+
+          try {
+            for (const item of guestItems) {
+              if (!isCurrentSession(session)) return;
+
+              try {
+                await cartApi.addToCart(item.productId, item.quantity);
+              } catch {
+                if (!isCurrentSession(session)) return;
+
+                failedCount += 1;
+                continue;
+              }
+
+              if (!isCurrentSession(session)) return;
+
+              // 서버로 이동한 비회원 상품만 제거
+              set((state) => ({
+                guestCartItems: state.guestCartItems.filter(
+                  (i) => i.cartItemId !== item.cartItemId,
+                ),
+                guestUnselectedItemIds: state.guestUnselectedItemIds.filter(
+                  (id) => id !== item.cartItemId,
+                ),
+              }));
+            }
+          } finally {
+            if (isCurrentSession(session)) {
+              mergingSession = null;
+              set({ isMerging: false });
+            }
+          }
+
+          if (!isCurrentSession(session)) return;
+
+          await get().fetchCart();
+
+          if (!isCurrentSession(session)) return;
+
+          if (failedCount > 0) {
+            set({
+              error: `${failedCount}개의 상품을 장바구니로 옮기지 못했습니다.`,
+            });
+          } else if (guestItems.length > 0) {
+            console.log("장바구니 병합 성공!");
+          }
+        },
+
+        // 장바구니 아이콘 숫자 동기화
+        syncCartWithServer: async () => {
+          const session = getMemberSession();
+
+          if (!session || get().isMerging) return;
+
+          // 회원 장바구니 최초 조회
+          if (!get().memberCartLoaded) {
+            await get().fetchCart();
+            return;
+          }
+
+          try {
+            const res = await cartApi.getCartCount();
+
+            if (!isCurrentSession(session) || get().isMerging) return;
+
+            const serverCount = res.data ? res.data.count : res.count;
+
+            const localCount = get().cartItems.length;
+
+            if (serverCount !== localCount) {
+              console.log(
+                `장바구니 동기화 중... (서버: ${serverCount}, 로컬: ${localCount})`,
+              );
+
+              await get().fetchCart();
+            }
+          } catch (err) {
+            if (isCurrentSession(session)) {
+              console.error("장바구니 뱃지 동기화 실패:", err);
+            }
+          }
+        },
+      };
+    },
     {
       name: "cart-storage",
-      // 새로고침 해도 상태 저장(체크 해제)
+
+      // 비회원 장바구니 및 체크 해제 상태만 저장
       partialize: (state) => ({
-        cartItems: state.cartItems,
-        unselectedItemIds: state.unselectedItemIds,
+        cartItems: state.guestCartItems,
+        unselectedItemIds: state.guestUnselectedItemIds,
+        memberSelection: state.memberSelection,
       }),
+
+      // 기존 저장 데이터에서 비회원 상품만 복구
+      merge: (persistedState, currentState) => {
+        const saved = persistedState ?? {};
+
+        const guestCartItems = Array.isArray(saved.cartItems)
+          ? saved.cartItems.filter(isGuestItem)
+          : [];
+
+        const guestUnselectedItemIds = Array.isArray(saved.unselectedItemIds)
+          ? saved.unselectedItemIds.filter((id) =>
+              guestCartItems.some((item) => item.cartItemId === id),
+            )
+          : [];
+
+        const selection = saved.memberSelection;
+
+        return {
+          ...currentState,
+          cartItems: guestCartItems,
+          unselectedItemIds: guestUnselectedItemIds,
+          guestCartItems,
+          guestUnselectedItemIds,
+          memberSelection:
+            typeof selection?.ownerId === "string" &&
+            Array.isArray(selection.ids)
+              ? selection
+              : null,
+        };
+      },
     },
   ),
 );

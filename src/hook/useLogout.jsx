@@ -8,7 +8,7 @@ import {
 
 let isLoggingOut = false;
 
-export default function useLogout() {
+function useLogout() {
   const navigate = useNavigate();
   const handleLogout = async () => {
     if (isLoggingOut) return;
@@ -37,3 +37,5 @@ export default function useLogout() {
 
   return handleLogout;
 }
+
+export default useLogout;

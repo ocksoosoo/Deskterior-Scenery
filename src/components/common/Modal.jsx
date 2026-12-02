@@ -20,6 +20,9 @@ const Modal = ({
   onConfirm,
   children,
   icon,
+  cancelText = "Cancel",
+  cancelTitle = "취소",
+  closeOnOverlayClick = true,
 }) => {
   return (
     <AnimatePresence>
@@ -75,8 +78,8 @@ const Modal = ({
 
             {/* 버튼 */}
             <ButtonGroup>
-              <CancelButton title="취소" onClick={onClose}>
-                Cancel
+              <CancelButton title={cancelTitle} onClick={onClose}>
+                {cancelText}
               </CancelButton>
               <ConfirmButton title={confirmTitle} onClick={onConfirm}>
                 {confirmText}

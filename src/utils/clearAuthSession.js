@@ -5,6 +5,6 @@ import useWishlistStore from "../store/wishlistStore";
 export function clearAuthSession() {
   localStorage.removeItem("token");
   useAuthStore.getState().clearUser();
-  useCartStore.getState().clearLocalCart();
+  useCartStore.getState().restoreGuestCart();
   useWishlistStore.getState().clearWishlist();
 }
