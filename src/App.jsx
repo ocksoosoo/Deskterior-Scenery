@@ -2,13 +2,13 @@ import { lazy, Suspense, useEffect, useLayoutEffect } from "react";
 import { Global } from "@emotion/react";
 import { reset } from "./styles/reset";
 import { Routes, Route, useLocation } from "react-router";
-import { getMe } from "./api/authApi";
 import useAuthStore from "./store/UseAuthStore";
 import useLoadingStore from "./store/UseLoadingStore";
 import useWishlistStore from "./store/wishlistStore";
-import { clearAuthSession } from "./utils/clearAuthSession";
+import useRestoreLogin from "./hook/useRestoreLogin";
 import categories from "./data/categories";
 import Toast from "./components/common/Toast";
+import { showFailToast } from "./components/common/ShowToast";
 import CommonLayout from "./pages/commonLayout";
 import Loading from "./components/common/Loading";
 import { MotionConfig } from "motion/react";
@@ -21,12 +21,11 @@ const CategoryPage = lazy(() => import("./pages/Category/CategoryPage"));
 const ProductDetailPage = lazy(
   () => import("./pages/Product/ProductDetailPage"),
 );
-
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 function App() {
   const user = useAuthStore((state) => state.user);
-  const setUser = useAuthStore((state) => state.setUser);
+  const authStatus = useAuthStore((state) => state.authStatus);
   const location = useLocation();
   const fetchWishlist = useWishlistStore((state) => state.fetchWishlist);
   const readyPage = useLoadingStore((state) => state.readyPage);
@@ -37,32 +36,7 @@ function App() {
     startPageLoading(location.pathname);
   }, [location.pathname, startPageLoading]);
 
-  useEffect(() => {
-    let ignore = false;
-
-    const restoreLogin = async () => {
-      const token = localStorage.getItem("token");
-
-      if (!token) {
-        clearAuthSession();
-        return;
-      }
-
-      try {
-        const result = await getMe();
-
-        setUser(result.userInfo);
-      } catch (error) {
-        if (ignore || localStorage.getItem("token") !== token) return;
-
-        clearAuthSession();
-      }
-    };
-    restoreLogin();
-    return () => {
-      ignore = true;
-    };
-  }, [setUser]);
+  useRestoreLogin();
 
   useEffect(() => {
     if (!user) return;
@@ -99,7 +73,10 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/login" element={<LoginForm />} />
             <Route path="/signup" element={<SignupForm />} />
-            <Route path="/mypage" element={<MyPage />} />
+            <Route
+              path="/mypage"
+              element={authStatus === "checking" ? null : <MyPage />}
+            />
             {categories.map((category) => (
               <Route
                 key={category.id}
