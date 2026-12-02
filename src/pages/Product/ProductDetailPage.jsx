@@ -188,23 +188,20 @@ const ProductDetailPage = () => {
     setIsWishlistPending(true);
 
     try {
-      const response = isWished
-        ? await wishlistApi.removeWishlistItem(product.id)
-        : await wishlistApi.addWishlistItem(product.id);
+      const result = await toggleWish(product.id, isWished);
 
-      if (!response.success) {
-        throw new Error(response.message || "위시리스트 등록에 실패했습니다.");
-      }
-
-      toggleWish(product.id);
+      if (!result) return;
       showSuccessToast(
-        isWished
-          ? "위시리스트에서 삭제되었습니다."
-          : "위시리스트에 추가되었습니다.",
+        result.liked
+          ? "위시리스트에 추가되었습니다."
+          : "위시리스트에서 삭제되었습니다.",
       );
     } catch (err) {
-      console.error("위시리스트 변경 실패:", err);
-      showFailToast("로그인 후 이용할 수 있습니다.");
+      showFailToast(
+        err.message === "로그인 후 이용할 수 있습니다."
+          ? err.message
+          : "찜 변경에 실패했습니다.",
+      );
     } finally {
       setIsWishlistPending(false);
     }

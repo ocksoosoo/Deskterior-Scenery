@@ -102,9 +102,7 @@ function AuthForm({ mode, onSubmit }) {
       setMessage(error.message);
       setShakingButton(true);
     } finally {
-      if (mode === "login") {
-        isLoginSubmittingRef.current = false;
-      }
+      if (mode === "login") isLoginSubmittingRef.current = false;
     }
   };
 
