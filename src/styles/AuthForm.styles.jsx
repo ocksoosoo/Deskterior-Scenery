@@ -218,10 +218,34 @@ export const ErrorMessage = styled.div(({ theme, $visible, $firstName }) => ({
   color: theme.colors.textMain,
   backgroundColor: "#f8d1bd",
 
+  "& > span:last-child": {
+    minWidth: 0,
+    whiteSpace: "normal",
+    wordBreak: "keep-all",
+    overflowWrap: "anywhere",
+    lineHeight: 1.5,
+  },
+
   "@media (width < 409px)": {
     fontSize: "clamp(11px, calc(3.37vw - 1.79px), 12px)",
     padding: "8px",
     gap: "6px",
+  },
+
+  "@media (width >= 320px) and (width < 345px)": {
+    "&.password-error": {
+      fontSize: "clamp(9px, calc(4.1667vw - 4.3333px), 10px)",
+      padding: "8px 6px",
+      gap: "4px",
+    },
+  },
+
+  "@media (width >= 768px) and (width < 909px)": {
+    "&.password-error": {
+      fontSize: "clamp(10px, calc(2.8571vw - 11.9425px), 14px)",
+      gap: "6px",
+      padding: "8px",
+    },
   },
 }));
 
