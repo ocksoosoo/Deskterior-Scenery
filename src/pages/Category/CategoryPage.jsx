@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router";
+import useAuthStore from "../../store/UseAuthStore";
 import useCartStore from "../../store/cartStore";
 import {
   showSuccessToast,
@@ -64,15 +65,20 @@ const CategoryPage = ({ categoryId = "lighting" }) => {
   const { search, currentPage, sortBy, updateSearchParams } =
     useCategoryPageParams(categoryId);
 
-  const { pageProducts, totalPages, hasLoadedOnce, isCurrentError, productsReady } =
-    useCategoryProducts({
-      categoryId,
-      currentPage,
-      sortBy,
-      search,
-      updateSearchParams,
-      pageSize: PAGE_SIZE,
-    });
+  const {
+    pageProducts,
+    totalPages,
+    hasLoadedOnce,
+    isCurrentError,
+    productsReady,
+  } = useCategoryProducts({
+    categoryId,
+    currentPage,
+    sortBy,
+    search,
+    updateSearchParams,
+    pageSize: PAGE_SIZE,
+  });
 
   useEffect(() => {
     if (!categoriesReady || !productsReady) {
@@ -97,6 +103,12 @@ const CategoryPage = ({ categoryId = "lighting" }) => {
     const product = pageProducts.find((p) => p.id === productId);
     if (!product) return;
 
+    const initialUser = useAuthStore.getState().user;
+    const initialToken = localStorage.getItem("token");
+    const isSessionChanged = () =>
+      useAuthStore.getState().user !== initialUser ||
+      localStorage.getItem("token") !== initialToken;
+
     try {
       const existingItem = cartItems.find(
         (item) => item.productId === product.id,
@@ -113,10 +125,11 @@ const CategoryPage = ({ categoryId = "lighting" }) => {
           imageUrl: product.imageUrl,
           isSoldOut: product.soldOut,
         });
+        if (isSessionChanged()) return;
         showSuccessToast("장바구니에 담았습니다.");
       }
     } catch (err) {
-      console.error("장바구니 업데이트 실패:", err);
+      if (isSessionChanged()) return;
       showFailToast("장바구니 처리에 실패했습니다.");
     }
   };
