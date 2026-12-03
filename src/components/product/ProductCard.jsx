@@ -57,7 +57,6 @@ const ProductCard = ({
           : "위시리스트에서 삭제되었습니다.",
       );
     } catch (error) {
-      console.error("위시리스트 변경 실패:", error);
       showFailToast(
         error.message === "로그인 후 이용할 수 있습니다."
           ? error.message

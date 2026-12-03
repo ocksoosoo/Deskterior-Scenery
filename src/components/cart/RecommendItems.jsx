@@ -63,8 +63,7 @@ const RecommendItems = ({ cartLoaded }) => {
         // 랜덤
         const shuffled = [...availableProducts].sort(() => 0.5 - Math.random());
         setRecommendList(shuffled.slice(0, 3));
-      } catch (error) {
-        console.error("추천 상품을 불러오는 데 실패했습니다:", error);
+      } catch {
       } finally {
         setIsLoading(false);
       }

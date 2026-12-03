@@ -45,8 +45,7 @@ const useCategoriesStore = create((set, get) => ({
         set({ categories: data, status: "success", lastFailedAt: null });
         return data;
       })
-      .catch((err) => {
-        console.error("카테고리 로딩 실패:", err);
+      .catch(() => {
         // API가 실패해도 이름/경로는 항상 같은 정적 목록으로 대체해서 페이지 자체는 정상 동작하게 함
         set({
           categories: staticCategories,

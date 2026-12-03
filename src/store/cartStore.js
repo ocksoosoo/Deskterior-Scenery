@@ -391,8 +391,6 @@ const useCartStore = create(
             set({
               error: `${failedCount}개의 상품을 장바구니로 옮기지 못했습니다.`,
             });
-          } else if (guestItems.length > 0) {
-            console.log("장바구니 병합 성공!");
           }
         },
 
@@ -414,21 +412,10 @@ const useCartStore = create(
             if (!isCurrentSession(session) || get().isMerging) return;
 
             const serverCount = res.data ? res.data.count : res.count;
-
             const localCount = get().cartItems.length;
 
-            if (serverCount !== localCount) {
-              console.log(
-                `장바구니 동기화 중... (서버: ${serverCount}, 로컬: ${localCount})`,
-              );
-
-              await get().fetchCart();
-            }
-          } catch (err) {
-            if (isCurrentSession(session)) {
-              console.error("장바구니 뱃지 동기화 실패:", err);
-            }
-          }
+            if (serverCount !== localCount) await get().fetchCart();
+          } catch (err) {}
         },
       };
     },

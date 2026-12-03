@@ -42,8 +42,7 @@ export default function HomePage() {
         if (!alive) return;
 
         setMainImages(images);
-      } catch (error) {
-        console.error("홈 데이터 로딩 실패:", error);
+      } catch {
       } finally {
         if (alive) {
           setHomeReady(true);

@@ -58,16 +58,13 @@ function useCategoryProducts({
         hasLoadedRef.current = true;
 
         setLoadedProductsForCategoryId(categoryId);
-      } catch (error) {
+      } catch {
         if (cancelled) return;
-
-        console.error("상품목록 로딩 실패:", error);
 
         setErroredKey(queryKey);
 
-        if (hasLoadedRef.current) {
+        if (hasLoadedRef.current)
           showFailToast("목록을 불러오지 못했습니다. 다시 시도해 주세요.");
-        }
 
         setLoadedProductsForCategoryId(categoryId);
       }
@@ -87,7 +84,13 @@ function useCategoryProducts({
   const hasLoadedOnce = pageProducts !== null;
   const isCurrentError = erroredKey === queryKey;
 
-  return { pageProducts, totalPages, hasLoadedOnce, isCurrentError, productsReady };
+  return {
+    pageProducts,
+    totalPages,
+    hasLoadedOnce,
+    isCurrentError,
+    productsReady,
+  };
 }
 
 export default useCategoryProducts;

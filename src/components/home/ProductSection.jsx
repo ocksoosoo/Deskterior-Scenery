@@ -488,8 +488,7 @@ function ProductSection({ onInitialLoadComplete }) {
 
         setBestProducts(bestItems);
         setNewProducts(newItems);
-      } catch (error) {
-        console.error("상품 데이터 조회 실패", error);
+      } catch {
       } finally {
         if (alive) {
           onInitialLoadComplete?.(true);
