@@ -15,6 +15,7 @@ import {
 } from "../../styles/MainStyles/ProductSection.styles";
 import { ChevronLeftIcon, ChevronRightIcon } from "../icons/Icons";
 import ProductCard from "../product/ProductCard";
+import { createAuthSessionGuard } from "../../utils/createAuthSessionGuard";
 import categories from "../../data/categories";
 import { getProducts, deriveBadgeFields } from "../../api/productsApi";
 import { useState, useEffect, useRef } from "react";
@@ -510,18 +511,18 @@ function ProductSection({ onInitialLoadComplete }) {
 
     if (!product) return;
 
+    const isSessionChanged = createAuthSessionGuard();
+
     try {
-      // 장바구니에 해당 상품이 이미 있는지 검사
       const existingItem = cartItems.find(
         (item) => item.productId === product.id,
       );
 
       if (existingItem) {
-        // 이미 담겨있으면 삭제
         await removeItem(existingItem.cartItemId);
+        if (isSessionChanged()) return;
         showSuccessToast("장바구니에서 삭제했습니다.");
       } else {
-        // 안 담겨있으면 추가
         await addToCart({
           productId: product.id,
           name: product.name,
@@ -529,10 +530,11 @@ function ProductSection({ onInitialLoadComplete }) {
           imageUrl: product.imageUrl,
           isSoldOut: product.soldOut,
         });
+        if (isSessionChanged()) return;
         showSuccessToast("장바구니에 담았습니다.");
       }
     } catch (err) {
-      console.error("장바구니 업데이트 실패:", err);
+      if (isSessionChanged()) return;
       showFailToast("장바구니 처리에 실패했습니다.");
     }
   };

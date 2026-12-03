@@ -7,6 +7,7 @@ import ProductImageGallery from "../../components/product/ProductImageGallery";
 import ProductInfo from "../../components/product/ProductInfo";
 import PurchaseBox from "../../components/product/PurchaseBox";
 import MobileCtaBar from "../../components/product/MobileCtaBar";
+import { createAuthSessionGuard } from "../../utils/createAuthSessionGuard";
 import ProductDetailContent from "../../components/product/ProductDetailContent";
 import ReviewSection from "../../components/review/ReviewSection";
 import PaymentModal from "../../components/common/PaymentModal";
@@ -19,7 +20,6 @@ import {
 import { getProduct } from "../../api/productsApi";
 import useCartStore from "../../store/cartStore";
 import useWishlistStore from "../../store/wishlistStore";
-import { wishlistApi } from "../../api/wishlistApi";
 import {
   getReviews,
   createReview,
@@ -164,6 +164,8 @@ const ProductDetailPage = () => {
   const handleAddToCart = async () => {
     if (!product) return;
 
+    const isSessionChanged = createAuthSessionGuard();
+
     try {
       await addToCart(
         {
@@ -175,9 +177,11 @@ const ProductDetailPage = () => {
         },
         quantity,
       );
+
+      if (isSessionChanged()) return;
       showSuccessToast("장바구니에 담았습니다.");
     } catch (err) {
-      console.error("장바구니 담기 실패:", err);
+      if (isSessionChanged()) return;
       showFailToast("장바구니 담기에 실패했습니다.");
     }
   };
@@ -185,18 +189,21 @@ const ProductDetailPage = () => {
   const handleToggleWish = async () => {
     if (!product || isWishlistPending) return;
 
+    const isSessionChanged = createAuthSessionGuard();
     setIsWishlistPending(true);
 
     try {
       const result = await toggleWish(product.id, isWished);
 
-      if (!result) return;
+      if (!result || isSessionChanged()) return;
+
       showSuccessToast(
         result.liked
           ? "위시리스트에 추가되었습니다."
           : "위시리스트에서 삭제되었습니다.",
       );
     } catch (err) {
+      if (isSessionChanged()) return;
       showFailToast(
         err.message === "로그인 후 이용할 수 있습니다."
           ? err.message
@@ -222,23 +229,34 @@ const ProductDetailPage = () => {
   };
 
   const handleCreateReview = async (payload) => {
+    const isSessionChanged = createAuthSessionGuard();
     await createReview(id, payload);
+    if (isSessionChanged()) return;
     await reloadReviews();
+    if (isSessionChanged()) return;
     showSuccessToast("리뷰가 등록되었습니다.");
   };
 
   const handleUpdateReview = async (reviewId, payload) => {
+    const isSessionChanged = createAuthSessionGuard();
     await updateReview(reviewId, payload);
+    if (isSessionChanged()) return;
     await reloadReviews();
+    if (isSessionChanged()) return;
     showSuccessToast("리뷰가 수정되었습니다.");
   };
 
   const handleDeleteReview = async (reviewId) => {
+    const isSessionChanged = createAuthSessionGuard();
+
     try {
       await deleteReview(reviewId);
+      if (isSessionChanged()) return;
       await reloadReviews();
+      if (isSessionChanged()) return;
       showSuccessToast("리뷰가 삭제되었습니다.");
     } catch (err) {
+      if (isSessionChanged()) return;
       showFailToast(err.message || "리뷰 삭제에 실패했습니다.");
     }
   };
