@@ -5,6 +5,7 @@ import { useLocation } from "react-router";
 import useLoadingStore from "../store/UseLoadingStore";
 import useLogout from "../hook/useLogout";
 import { clearAuthSession } from "../utils/clearAuthSession";
+import { createAuthSessionGuard } from "../utils/createAuthSessionGuard";
 import useToggle from "../hook/useToggle";
 import { getMe, updateMe, updatePassword, deleteMe } from "../api/authApi";
 import {
@@ -20,7 +21,6 @@ import {
   IconEyeClosed,
 } from "@tabler/icons-react";
 import { WishlistSection } from "./WishListSection";
-
 import {
   MypageBox,
   MypageTitle,
@@ -112,9 +112,14 @@ function Mypage() {
   const addressRef = useRef(null);
 
   useEffect(() => {
+    let ignore = false;
+    const isSessionChanged = createAuthSessionGuard();
+
     const fetchUserInfo = async () => {
       try {
         const result = await getMe();
+
+        if (ignore || isSessionChanged()) return;
 
         setFirstName(result.userInfo.firstName ?? "");
         setLastName(result.userInfo.lastName ?? "");
@@ -125,14 +130,17 @@ function Mypage() {
         setId(result.userInfo.id ?? "");
         finishPageLoading(pathname);
       } catch (error) {
+        if (ignore || isSessionChanged()) return;
         showFailToast(
           "회원정보를 불러오기 실패하였습니다. 다시 시도 해주세요.",
         );
         navigate("/");
       }
     };
-
     fetchUserInfo();
+    return () => {
+      ignore = true;
+    };
   }, [pathname, finishPageLoading, navigate]);
 
   const handleSubmit = async (e) => {
@@ -167,6 +175,8 @@ function Mypage() {
       return;
     }
 
+    const isSessionChanged = createAuthSessionGuard();
+
     try {
       setIsSaving(true);
 
@@ -174,8 +184,8 @@ function Mypage() {
         ...updatedUserInfo.data,
         contact: formatPhoneNumber(updatedUserInfo.data.contact),
       };
-
       await updateMe(formattedUserInfo);
+      if (isSessionChanged()) return;
       setSavedFirstName(formattedUserInfo.firstName);
       setSavedLastName(formattedUserInfo.lastName);
       setContact(formattedUserInfo.contact);
@@ -186,6 +196,7 @@ function Mypage() {
       setShakingButton(false);
       setErrors("");
     } catch (error) {
+      if (isSessionChanged()) return;
       setShakingButton(true);
       showFailToast("회원정보 수정이 실패하였습니다. 다시 시도해주세요.");
     } finally {
@@ -212,12 +223,16 @@ function Mypage() {
   };
 
   const handleDeleteUser = async () => {
+    const isSessionChanged = createAuthSessionGuard();
+
     try {
       await deleteMe();
+      if (isSessionChanged()) return;
       clearAuthSession();
       showSuccessToast("회원 탈퇴가 완료되었습니다.");
       navigate("/");
     } catch (error) {
+      if (isSessionChanged()) return;
       showFailToast("회원 탈퇴에 실패했습니다. 다시 시도해주세요.");
     } finally {
       setIsDeleteUserModalOpen(false);
@@ -256,18 +271,22 @@ function Mypage() {
       return;
     }
 
+    const isSessionChanged = createAuthSessionGuard();
+
     try {
       setIsPasswordSaving(true);
-
       await updatePassword({
         currentPassword,
         newPassword,
       });
 
+      if (isSessionChanged()) return;
+
       resetPasswordModal();
       setIsPasswordChangeModalOpen(false);
       showSuccessToast("비밀번호가 성공적으로 변경되었습니다.");
     } catch (error) {
+      if (isSessionChanged()) return;
       setPasswordError(error.message);
     } finally {
       setIsPasswordSaving(false);

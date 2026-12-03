@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router";
-import useAuthStore from "../../store/UseAuthStore";
 import useCartStore from "../../store/cartStore";
 import {
   showSuccessToast,
@@ -16,6 +15,7 @@ import { EmptyBoxIcon } from "../../components/icons/Icons";
 import useResponsiveRowSize from "../../hook/useResponsiveRowSize";
 import useCategoryPageParams from "../../hook/useCategoryPageParams";
 import useCategoryProducts from "../../hook/useCategoryProducts";
+import { createAuthSessionGuard } from "../../utils/createAuthSessionGuard";
 import {
   CATEGORY_PAGE_SIZE,
   fetchCategoryProducts,
@@ -103,11 +103,7 @@ const CategoryPage = ({ categoryId = "lighting" }) => {
     const product = pageProducts.find((p) => p.id === productId);
     if (!product) return;
 
-    const initialUser = useAuthStore.getState().user;
-    const initialToken = localStorage.getItem("token");
-    const isSessionChanged = () =>
-      useAuthStore.getState().user !== initialUser ||
-      localStorage.getItem("token") !== initialToken;
+    const isSessionChanged = createAuthSessionGuard();
 
     try {
       const existingItem = cartItems.find(

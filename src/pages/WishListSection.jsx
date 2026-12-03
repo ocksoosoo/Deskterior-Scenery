@@ -12,6 +12,7 @@ import {
   EmptyText,
   ExploreButton,
 } from "../styles/WishListSection.styles";
+import { createAuthSessionGuard } from "../utils/createAuthSessionGuard";
 import ProductCard from "../components/product/ProductCard";
 import Loading from "../components/common/Loading";
 import Modal from "../components/common/Modal";
@@ -125,16 +126,20 @@ function WishlistSection() {
   async function handleConfirmDeleteAll() {
     if (isDeleting) return;
 
+    const isSessionChanged = createAuthSessionGuard();
     setIsDeleting(true);
 
     try {
       const result = await deleteAllWishlist();
-      if (!result || useAuthStore.getState().user !== user) return;
+
+      if (!result || isSessionChanged()) return;
+
       setItems([]);
       setVisiblecount(INITIAL_PAGE_SIZE);
       setIsDeleteModalOpen(false);
       showSuccessToast("위시리스트가 모두 삭제되었습니다.");
     } catch (error) {
+      if (isSessionChanged()) return;
       showFailToast(error.message || "위시리스트 전체 삭제에 실패했습니다.");
     } finally {
       setIsDeleting(false);
@@ -156,6 +161,8 @@ function WishlistSection() {
 
     if (!product) return;
 
+    const isSessionChanged = createAuthSessionGuard();
+
     try {
       await addToCart(
         {
@@ -168,9 +175,10 @@ function WishlistSection() {
         1,
       );
 
+      if (isSessionChanged()) return;
       showSuccessToast("장바구니에 담았습니다.");
     } catch (error) {
-      console.error("장바구니 담기 실패:", error);
+      if (isSessionChanged()) return;
       showFailToast(error.message || "장바구니에 담지 못했습니다.");
     }
   }

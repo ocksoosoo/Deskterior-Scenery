@@ -6,6 +6,7 @@ import { FailToastStyle } from "../../styles/FailToast.styles";
 import { SuccessToastStyle } from "../../styles/SuccessToast.styles";
 import useCartStore from "../../store/cartStore";
 import { getProduct } from "../../api/productsApi";
+import { createAuthSessionGuard } from "../../utils/createAuthSessionGuard";
 import CartItem from "../../components/cart/CartItem";
 import CartSummary from "../../components/cart/CartSummary";
 import EmptyCart from "../../components/cart/EmptyCart";
@@ -166,10 +167,14 @@ const CartPage = () => {
 
   // 삭제 로직
   const handleDelete = async (id) => {
+    const isSessionChanged = createAuthSessionGuard();
+
     try {
       await removeItem(id);
+      if (isSessionChanged()) return;
       showSuccessToast("장바구니에서 삭제했습니다.");
     } catch (err) {
+      if (isSessionChanged()) return;
       showFailToast(err.message || "삭제에 실패했습니다.");
     }
   };
@@ -179,19 +184,28 @@ const CartPage = () => {
       showFailToast("삭제할 상품을 선택해주세요.");
       return;
     }
+
+    const isSessionChanged = createAuthSessionGuard();
+
     try {
       await removeSelectedItems(checkedItems);
+      if (isSessionChanged()) return;
       showSuccessToast("선택한 상품을 삭제했습니다.");
     } catch (err) {
+      if (isSessionChanged()) return;
       showFailToast(err.message || "선택 삭제에 실패했습니다.");
     }
   };
 
   const confirmClearAll = async () => {
+    const isSessionChanged = createAuthSessionGuard();
+
     try {
       await clearCart();
+      if (isSessionChanged()) return;
       showSuccessToast("장바구니를 비웠습니다.");
     } catch (err) {
+      if (isSessionChanged()) return;
       showFailToast(err.message || "전체 삭제에 실패했습니다.");
     } finally {
       setIsClearModalOpen(false);
@@ -199,17 +213,23 @@ const CartPage = () => {
   };
 
   const handleIncrease = async (id) => {
+    const isSessionChanged = createAuthSessionGuard();
+
     try {
       await increaseQuantity(id);
     } catch (err) {
+      if (isSessionChanged()) return;
       showFailToast(err.message || "수량 변경에 실패했습니다.");
     }
   };
 
   const handleDecrease = async (id) => {
+    const isSessionChanged = createAuthSessionGuard();
+
     try {
       await decreaseQuantity(id);
     } catch (err) {
+      if (isSessionChanged()) return;
       showFailToast(err.message || "수량 변경에 실패했습니다.");
     }
   };
@@ -219,11 +239,22 @@ const CartPage = () => {
       setIsPaymentModalOpen(false);
       return;
     }
+
+    const isSessionChanged = createAuthSessionGuard();
+
     try {
       await removeSelectedItems(checkedItems);
+      if (isSessionChanged()) {
+        setIsPaymentModalOpen(false);
+        return;
+      }
       setIsPaymentModalOpen(false);
       showSuccessToast("결제가 완료되었습니다.");
     } catch (err) {
+      if (isSessionChanged()) {
+        setIsPaymentModalOpen(false);
+        return;
+      }
       showFailToast(
         err.message || "결제는 완료되었으나 장바구니 비우기에 실패했습니다.",
       );
