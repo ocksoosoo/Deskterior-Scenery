@@ -25,12 +25,14 @@ function getRestoreRequest(token, initialState) {
 }
 
 function useRestoreLogin() {
+  const authStatus = useAuthStore((state) => state.authStatus);
+
   useEffect(() => {
+    if (authStatus !== "checking") return;
+
     let ignore = false;
     const initialState = useAuthStore.getState();
-
     if (initialState.authStatus !== "checking") return;
-
     const token = localStorage.getItem("token");
     const isCurrent = () =>
       !ignore &&
@@ -52,16 +54,23 @@ function useRestoreLogin() {
         initialState.setUser(result.userInfo);
       } catch (error) {
         if (!isCurrent()) return;
-        clearAuthSession();
+        if (error?.status === 401) {
+          clearAuthSession();
+          return;
+        }
+
+        initialState.setRestoreError(
+          error?.code === "NETWORK_ERROR"
+            ? "서버에 연결하지 못했습니다. 다시 시도해주세요."
+            : "잠시 후 다시 시도해주세요.",
+        );
       }
     };
-
     restoreLogin();
-
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [authStatus]);
 }
 
 export default useRestoreLogin;
