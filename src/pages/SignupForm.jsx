@@ -15,9 +15,7 @@ function SignupForm() {
   usePageLoading();
 
   const handleSignUp = async (data) => {
-    const result = await signUp(data);
-
-    console.log("회원가입 성공:", result);
+    await signUp(data);
   };
 
   return (

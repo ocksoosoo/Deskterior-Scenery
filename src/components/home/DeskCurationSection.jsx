@@ -32,7 +32,7 @@ const STYLE_NAME_KO = {
   pastel: "파스텔",
 };
 
-function DeskCurationSection({ items = [], categories = [], }) {
+function DeskCurationSection({ items = [], categories = [] }) {
   const [selectedStyleId, setSelectedStyleId] = useState(null);
   const [selectedProductNumber, setSelectedProductNumber] = useState(null);
   // 서버에서 받은 상품을 저장할 상태
@@ -87,12 +87,9 @@ function DeskCurationSection({ items = [], categories = [], }) {
         if (!ignore) {
           setProductData(null);
           setProductError("상품 정보를 불러오지 못했습니다.");
-          console.error("큐레이션 상품 조회 실패:", error);
         }
       } finally {
-        if (!ignore) {
-          setIsProductLoading(false);
-        }
+        if (!ignore) setIsProductLoading(false);
       }
     };
     fetchSelectedProduct();
@@ -130,7 +127,6 @@ function DeskCurationSection({ items = [], categories = [], }) {
       setProductError("");
     } catch (error) {
       setProductError("상품 정보를 불러오지 못했습니다.");
-      console.error("큐레이션 스타일 변경 실패:", error);
     } finally {
       setIsProductLoading(false);
     }
@@ -160,113 +156,111 @@ function DeskCurationSection({ items = [], categories = [], }) {
   return (
     <CurationSection>
       <CurationInner>
+        <CurationTitleBox>
+          <CurationSubtitle>
+            <strong>데스크 테리어,</strong>
+            <br />
+            어떻게 시작해야 할지 모르겠다면
+          </CurationSubtitle>
+          <CurationTitle>내 데스크 취향부터 찾아보세요</CurationTitle>
+        </CurationTitleBox>
 
-      <CurationTitleBox>
-        <CurationSubtitle>
-          <strong>데스크 테리어,</strong>
-          <br />
-          어떻게 시작해야 할지 모르겠다면
-        </CurationSubtitle>
-        <CurationTitle>내 데스크 취향부터 찾아보세요</CurationTitle>
-      </CurationTitleBox>
+        <MoodKeywordBox>
+          <MoodKeywordText>
+            둘러보고 싶은 스타일 키워드를 선택해 보세요
+          </MoodKeywordText>
+          <KeywordChipContainer>
+            {items.map((item) => (
+              <KeywordButton
+                key={item.styleId}
+                type="button"
+                isSelected={item.styleId === activeStyleId}
+                aria-pressed={item.styleId === activeStyleId}
+                title={STYLE_NAME_KO[item.styleId]}
+                onClick={() => {
+                  handleStyleChange(item);
+                }}
+              >
+                {item.name}
+              </KeywordButton>
+            ))}
+          </KeywordChipContainer>
 
-      <MoodKeywordBox>
-        <MoodKeywordText>
-          둘러보고 싶은 스타일 키워드를 선택해 보세요
-        </MoodKeywordText>
-        <KeywordChipContainer>
-          {items.map((item) => (
-            <KeywordButton
-              key={item.styleId}
-              type="button"
-              isSelected={item.styleId === activeStyleId}
-              aria-pressed={item.styleId === activeStyleId}
-              title={STYLE_NAME_KO[item.styleId]}
-              onClick={() => {
-                handleStyleChange(item);
-              }}
-            >
-              {item.name}
-            </KeywordButton>
-          ))}
-        </KeywordChipContainer>
-
-        <KeywordDropdown
-        data-keyword-dropdown
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) {
-              setIsKeywordOpen(false);
-            }
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              setIsKeywordOpen(false);
-              event.currentTarget.querySelector("button")?.focus();
-            }
-          }}
-        >
-          <KeywordTrigger
-            type="button"
-            aria-label="데스크 스타일 선택"
-            aria-expanded={isKeywordOpen}
-            title="데스크 스타일 선택"
-            onClick={() => {
-              setIsKeywordOpen((previous) => !previous);
+          <KeywordDropdown
+            data-keyword-dropdown
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                setIsKeywordOpen(false);
+              }
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setIsKeywordOpen(false);
+                event.currentTarget.querySelector("button")?.focus();
+              }
             }}
           >
-            <strong>{selectedStyle?.name ?? "스타일 선택"}</strong>
-          <ChevronDownIcon width={14} height={14} />
-          </KeywordTrigger>
+            <KeywordTrigger
+              type="button"
+              aria-label="데스크 스타일 선택"
+              aria-expanded={isKeywordOpen}
+              title="데스크 스타일 선택"
+              onClick={() => {
+                setIsKeywordOpen((previous) => !previous);
+              }}
+            >
+              <strong>{selectedStyle?.name ?? "스타일 선택"}</strong>
+              <ChevronDownIcon width={14} height={14} />
+            </KeywordTrigger>
 
-          {isKeywordOpen && (
-            <KeywordMenu>
-              {items.map((item) => (
-                <li key={item.styleId}>
-                  <KeywordMenuButton
-                    type="button"
-                    aria-pressed={item.styleId === activeStyleId}
-                    title={STYLE_NAME_KO[item.styleId]}
-                    onClick={(event) => {
-                      handleStyleChange(item);
-                      setIsKeywordOpen(false);
+            {isKeywordOpen && (
+              <KeywordMenu>
+                {items.map((item) => (
+                  <li key={item.styleId}>
+                    <KeywordMenuButton
+                      type="button"
+                      aria-pressed={item.styleId === activeStyleId}
+                      title={STYLE_NAME_KO[item.styleId]}
+                      onClick={(event) => {
+                        handleStyleChange(item);
+                        setIsKeywordOpen(false);
 
-                      event.currentTarget
-                        .closest("[data-keyword-dropdown]")
-                        ?.querySelector("button")
-                        ?.focus();
-                    }}
-                  >
-                    {item.name}
-                  </KeywordMenuButton>
-                </li>
-              ))}
-            </KeywordMenu>
-          )}
-        </KeywordDropdown>      
-      </MoodKeywordBox>
+                        event.currentTarget
+                          .closest("[data-keyword-dropdown]")
+                          ?.querySelector("button")
+                          ?.focus();
+                      }}
+                    >
+                      {item.name}
+                    </KeywordMenuButton>
+                  </li>
+                ))}
+              </KeywordMenu>
+            )}
+          </KeywordDropdown>
+        </MoodKeywordBox>
 
-      <CurationTitle2>What's on this desk?</CurationTitle2>
+        <CurationTitle2>What's on this desk?</CurationTitle2>
 
-      <ClickableProductMap>
-        <DeskProductMap
-          selectedStyle={selectedStyle}
-          activeProductNumber={activeProductNumber}
-          onProductSelect={setSelectedProductNumber}
-        />
+        <ClickableProductMap>
+          <DeskProductMap
+            selectedStyle={selectedStyle}
+            activeProductNumber={activeProductNumber}
+            onProductSelect={setSelectedProductNumber}
+          />
 
-        <SelectedProductCard
-          selectedProduct={selectedProduct}
-          selectedCategory={selectedCategory}
-          selectedStyleName={selectedStyle?.name}
-          activeProductIndex={activeProductIndex}
-          totalProducts={coordinates.length}
-          isProductLoading={isProductLoading}
-          productError={productError}
-          onPrevious={handlePreviousProduct}
-          onNext={handleNextProduct}
-        />
-      </ClickableProductMap>
-
+          <SelectedProductCard
+            selectedProduct={selectedProduct}
+            selectedCategory={selectedCategory}
+            selectedStyleName={selectedStyle?.name}
+            activeProductIndex={activeProductIndex}
+            totalProducts={coordinates.length}
+            isProductLoading={isProductLoading}
+            productError={productError}
+            onPrevious={handlePreviousProduct}
+            onNext={handleNextProduct}
+          />
+        </ClickableProductMap>
       </CurationInner>
     </CurationSection>
   );

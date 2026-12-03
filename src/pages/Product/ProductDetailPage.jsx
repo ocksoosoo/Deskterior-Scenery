@@ -58,7 +58,6 @@ const ProductDetailPage = () => {
   const isWished = useWishlistStore((state) => state.likedIds.has(product?.id));
   const toggleWish = useWishlistStore((state) => state.toggleLike);
   const [isWishlistPending, setIsWishlistPending] = useState(false);
-
   const [loadedProductForId, setLoadedProductForId] = useState(null);
 
   useEffect(() => {
@@ -72,12 +71,8 @@ const ProductDetailPage = () => {
 
         setProduct(data);
         setProductError(false);
-      } catch (err) {
-        console.error("상품 로딩 실패:", err);
-
-        if (alive) {
-          setProductError(true);
-        }
+      } catch {
+        if (alive) setProductError(true);
       } finally {
         if (alive) setLoadedProductForId(id);
       }
@@ -104,7 +99,7 @@ const ProductDetailPage = () => {
       .then((data) => {
         if (alive) setReviews(data.reviews);
       })
-      .catch((err) => console.error("리뷰 로딩 실패:", err))
+      .catch(() => {})
       .finally(() => {
         if (alive) setLoadedReviewsForId(id);
       });
@@ -124,7 +119,7 @@ const ProductDetailPage = () => {
   const reloadReviews = () =>
     getReviews(id)
       .then((data) => setReviews(data.reviews))
-      .catch((err) => console.error("리뷰 로딩 실패:", err));
+      .catch(() => {});
 
   useEffect(() => {
     if (!hash || !isCurrentProduct || !reviewsLoaded) return;

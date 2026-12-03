@@ -40,13 +40,6 @@ async function fetchAllProducts() {
 
     page += 1;
   }
-
-  if (page > MAX_PAGES) {
-    console.error(
-      `상품 카탈로그가 ${MAX_PAGES}페이지를 넘어서 일부만 불러왔습니다. pagination 값을 확인해주세요.`,
-    );
-  }
-
   return all;
 }
 
@@ -100,7 +93,6 @@ const useProductCatalogStore = create((set, get) => ({
         return byId;
       })
       .catch((err) => {
-        console.error("상품 카탈로그 로딩 실패:", err);
         set({ status: "error", lastFailedAt: Date.now() });
         return get().productsById ?? {};
       })

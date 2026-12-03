@@ -62,8 +62,7 @@ const CartPage = () => {
     const loadCart = async () => {
       try {
         await fetchCart();
-      } catch (error) {
-        console.error("장바구니 로딩 실패:", error);
+      } catch {
       } finally {
         if (alive) setCartLoaded(true);
       }
@@ -97,8 +96,7 @@ const CartPage = () => {
           productIds.map((id) =>
             getProduct(id)
               .then((product) => [id, product])
-              .catch((error) => {
-                console.error(`상품 ${id} 정보 조회 실패:`, error);
+              .catch(() => {
                 return [id, null];
               }),
           ),

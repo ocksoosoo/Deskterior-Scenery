@@ -316,10 +316,8 @@ function Mypage() {
     setCurrentPassword("");
     setNewPassword("");
     setPasswordError("");
-
     setShowCurrentPassword(false);
     setShowNewPassword(false);
-
     setNewPasswordConfirm("");
     setShowNewPasswordConfirm(false);
   };
