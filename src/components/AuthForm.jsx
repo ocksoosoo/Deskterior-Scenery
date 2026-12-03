@@ -2,7 +2,11 @@ import { useState, useRef } from "react";
 import { checkId } from "../api/authApi";
 import { IconEye, IconEyeClosed, IconCircleCheck } from "@tabler/icons-react";
 import { showSuccessToast, showFailToast } from "./common/ShowToast";
-import { loginSchema, signupSchema } from "../schema/AuthSchema";
+import {
+  loginSchema,
+  signupSchema,
+  NEW_PASSWORD_PLACEHOLDER,
+} from "../schema/AuthSchema";
 import useToggle from "../hook/useToggle";
 import { useNavigate } from "react-router";
 import {
@@ -133,33 +137,27 @@ function AuthForm({ mode, onSubmit }) {
 
   const dataCheckForm = (data) => {
     const zodCheck = mode === "signup" ? signupSchema : loginSchema;
-
     const result = zodCheck.safeParse(data);
-
     const errors = {};
 
     if (!result.success) {
       result.error.issues.forEach((issue) => {
         const field = issue.path[0];
 
-        if (!errors[field]) {
-          errors[field] = issue.message;
-        }
+        if (!errors[field]) errors[field] = issue.message;
       });
     }
 
     if (mode === "signup") {
-      if (!errors.id && idCheck !== data.id) {
+      if (!errors.id && idCheck !== data.id)
         errors.id = "아이디 중복 확인을 해주세요.";
-      }
 
-      if (data.password !== data.passwordConfirm) {
+      if (!errors.passwordConfirm && data.password !== data.passwordConfirm) {
         errors.passwordConfirm = "비밀번호가 일치하지 않습니다.";
       }
 
-      if (!data.terms || !data.privacy) {
+      if (!data.terms || !data.privacy)
         errors.agreement = "필수 약관에 동의해 주세요.";
-      }
     }
 
     if (Object.keys(errors).length > 0) {
@@ -185,7 +183,6 @@ function AuthForm({ mode, onSubmit }) {
       }
       return false;
     }
-
     return true;
   };
 
@@ -337,10 +334,9 @@ function AuthForm({ mode, onSubmit }) {
               ref={idRef}
               name="id"
               type="text"
+              autoComplete="username"
               placeholder={
-                mode === "signup"
-                  ? "ID (특수문자와 한글을 제외한 4자 이상)"
-                  : ""
+                mode === "signup" ? "특수문자와 한글을 제외한 4자 이상" : ""
               }
               value={formData.id}
               onChange={handleChange}
@@ -382,7 +378,10 @@ function AuthForm({ mode, onSubmit }) {
               ref={passwordRef}
               name="password"
               type={showPassword ? "text" : "password"}
-              placeholder={mode === "signup" ? "Password (4자 이상)" : ""}
+              autoComplete={
+                mode === "signup" ? "new-password" : "current-password"
+              }
+              placeholder={mode === "signup" ? NEW_PASSWORD_PLACEHOLDER : ""}
               value={formData.password}
               onChange={handleChange}
             />
@@ -400,7 +399,10 @@ function AuthForm({ mode, onSubmit }) {
               )}
             </PasswordHidenButton>
           </PasswordGroup>
-          <ErrorMessage $visible={!!fieldErrors.password}>
+          <ErrorMessage
+            className="password-error"
+            $visible={!!fieldErrors.password}
+          >
             {fieldErrors.password && (
               <>
                 <ErrorIcon />
@@ -420,7 +422,8 @@ function AuthForm({ mode, onSubmit }) {
                 ref={passwordConfirmRef}
                 name="passwordConfirm"
                 type={showPasswordConfirm ? "text" : "password"}
-                placeholder="Password (4자 이상)"
+                autoComplete="new-password"
+                placeholder="비밀번호 재확인"
                 value={formData.passwordConfirm}
                 onChange={handleChange}
               />
@@ -564,7 +567,7 @@ function AuthForm({ mode, onSubmit }) {
           </TermsGroup>
         )}
         {message && (
-          <ErrorMessage>
+          <ErrorMessage $visible>
             <ErrorIcon />
             <span>{message}</span>
           </ErrorMessage>

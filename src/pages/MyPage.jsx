@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { signupSchema } from "../schema/AuthSchema";
+import {
+  signupSchema,
+  newPasswordSchema,
+  NEW_PASSWORD_PLACEHOLDER,
+  NEW_PASSWORD_REQUIREMENT_MESSAGE,
+} from "../schema/AuthSchema";
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "react-router";
 import useLoadingStore from "../store/UseLoadingStore";
@@ -65,7 +70,7 @@ import {
 } from "../styles/MyPage.styles";
 
 const ChangePasswordSchema = z.object({
-  newPassword: signupSchema.shape.password,
+  newPassword: newPasswordSchema,
 });
 
 function Mypage() {
@@ -247,6 +252,11 @@ function Mypage() {
       return;
     }
 
+    if (!newPassword) {
+      setPasswordError("새 비밀번호를 입력해주세요.");
+      return;
+    }
+
     const passwordCheck = ChangePasswordSchema.safeParse({
       newPassword,
     });
@@ -274,13 +284,16 @@ function Mypage() {
     const isSessionChanged = createAuthSessionGuard();
 
     try {
-      setIsPasswordSaving(true);
-      await updatePassword({
+      const result = await updatePassword({
         currentPassword,
         newPassword,
       });
 
       if (isSessionChanged()) return;
+      if (result?.success === false) {
+        setPasswordError(result.message || "비밀번호 변경에 실패했습니다.");
+        return;
+      }
 
       resetPasswordModal();
       setIsPasswordChangeModalOpen(false);
@@ -451,8 +464,8 @@ function Mypage() {
               <SettingsTitle>Account Settings</SettingsTitle>
               <Settingstext>
                 회원 탈퇴시 모든 계정 정보가 영구적으로 삭제되며, 복구할 수
-                없습니다. <br /> 비말번호 변경은 보안을 위해 주기적으로
-                권장드립니다.
+                없습니다. <br /> 비밀번호 유출이 의심되는 경우 비밀번호를
+                변경해주세요.
               </Settingstext>
               <SettingsBtnGroup>
                 <SettingsDeleteBtn
@@ -516,6 +529,7 @@ function Mypage() {
                       <PasswordInput
                         id="currentPassword"
                         type={showCurrentPassword ? "text" : "password"}
+                        autoComplete="current-password"
                         placeholder="Current Password"
                         value={currentPassword}
                         onChange={(e) => {
@@ -556,7 +570,8 @@ function Mypage() {
                       <PasswordInput
                         id="newPassword"
                         type={showNewPassword ? "text" : "password"}
-                        placeholder="New Password (4자 이상)"
+                        autoComplete="new-password"
+                        placeholder={NEW_PASSWORD_PLACEHOLDER}
                         value={newPassword}
                         onChange={(e) => {
                           setNewPassword(e.target.value);
@@ -592,7 +607,8 @@ function Mypage() {
                       <PasswordInput
                         id="newPasswordConfirm"
                         type={showNewPasswordConfirm ? "text" : "password"}
-                        placeholder="New Password Confirm"
+                        autoComplete="new-password"
+                        placeholder={NEW_PASSWORD_PLACEHOLDER}
                         value={newPasswordConfirm}
                         onChange={(e) => {
                           setNewPasswordConfirm(e.target.value);
@@ -624,9 +640,9 @@ function Mypage() {
                   </PasswordField>
 
                   {passwordError && (
-                    <PasswordError>
+                    <PasswordError role="alert">
                       <IconCircleX size={18} stroke={1.5} color="#e64b3c" />
-                      {passwordError}
+                      <span>{passwordError}</span>
                     </PasswordError>
                   )}
                 </PasswordFormBox>

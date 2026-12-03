@@ -476,8 +476,18 @@ export const PasswordError = styled.p(({ theme }) => ({
   color: theme.colors.textMain,
   fontSize: theme.fontSize.xs,
   borderRadius: theme.radius.sm,
-  color: theme.colors.textMain,
-  fontSize: theme.fontSize.xs,
+
+  "& > svg": {
+    flexShrink: 0,
+  },
+
+  "& > span": {
+    minWidth: 0,
+    whiteSpace: "normal",
+    wordBreak: "keep-all",
+    overflowWrap: "anywhere",
+    lineHeight: 1.5,
+  },
 }));
 
 export const MypageBreadcrumb = styled.nav(({ theme }) => ({
