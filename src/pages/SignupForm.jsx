@@ -1,5 +1,4 @@
 import AuthForm from "../components/AuthForm";
-//import signupbanner from "../assets/signupbanner.webp";
 import signupbanner from "../assets/SignUp_image.webp";
 import { signUp } from "../api/authApi";
 import usePageLoading from "../hook/usePageLoading";
@@ -15,7 +14,10 @@ function SignupForm() {
   usePageLoading();
 
   const handleSignUp = async (data) => {
-    await signUp(data);
+    const result = await signUp(data);
+
+    if (result?.success === false)
+      throw new Error(result.message || "회원가입에 실패했습니다.");
   };
 
   return (

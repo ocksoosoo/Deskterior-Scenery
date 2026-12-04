@@ -83,12 +83,15 @@ const RecommendItems = ({ cartLoaded }) => {
         productId: product.id,
         imageUrl: product.images?.[0] || product.imageUrl,
       };
-      await addToCart(cartProduct, 1);
-      if (isSessionChanged()) return;
+
+      const result = await addToCart(cartProduct, 1);
+      if (!result || isSessionChanged()) return false;
       showSuccessToast("장바구니에 담았습니다.");
+      return true;
     } catch {
-      if (isSessionChanged()) return;
+      if (isSessionChanged()) return false;
       showFailToast("장바구니 담기에 실패했습니다.");
+      return false;
     }
   };
 

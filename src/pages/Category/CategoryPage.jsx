@@ -32,7 +32,6 @@ const RESIZE_DEBOUNCE_MS = 150;
 const PLACEHOLDER_PRODUCT = { id: "placeholder", name: " ", price: 0 };
 
 const CategoryPage = ({ categoryId = "lighting" }) => {
-  const cartItems = useCartStore((s) => s.cartItems);
   const addToCart = useCartStore((s) => s.addToCart);
   const removeItem = useCartStore((s) => s.removeItem);
 
@@ -99,35 +98,38 @@ const CategoryPage = ({ categoryId = "lighting" }) => {
   ];
 
   const handleAddToCart = async (productId) => {
-    if (!pageProducts) return;
+    if (!pageProducts) return false;
     const product = pageProducts.find((p) => p.id === productId);
-    if (!product) return;
-
+    if (!product) return false;
     const isSessionChanged = createAuthSessionGuard();
 
     try {
-      const existingItem = cartItems.find(
-        (item) => item.productId === product.id,
-      );
+      const existingItem = useCartStore
+        .getState()
+        .cartItems.find((item) => item.productId === product.id);
 
       if (existingItem) {
-        await removeItem(existingItem.cartItemId);
-        if (isSessionChanged()) return;
+        const result = await removeItem(existingItem.cartItemId);
+        if (!result || isSessionChanged()) return false;
         showSuccessToast("장바구니에서 삭제했습니다.");
       } else {
-        await addToCart({
+        const result = await addToCart({
           productId: product.id,
           name: product.name,
           price: product.discountPrice || product.price,
           imageUrl: product.imageUrl,
           isSoldOut: product.soldOut,
         });
-        if (isSessionChanged()) return;
+        if (!result || isSessionChanged()) return false;
         showSuccessToast("장바구니에 담았습니다.");
       }
+
+      return true;
     } catch {
-      if (isSessionChanged()) return;
+      if (isSessionChanged()) return false;
       showFailToast("장바구니 처리에 실패했습니다.");
+
+      return false;
     }
   };
 

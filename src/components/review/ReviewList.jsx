@@ -4,7 +4,13 @@ import * as S from "../../styles/ProductDetail/Review.styles";
 
 const INITIAL_COUNT = 3;
 
-const ReviewList = ({ reviews = [], isLoggedIn = false, onEdit, onDelete }) => {
+const ReviewList = ({
+  reviews = [],
+  isLoggedIn = false,
+  isBusy = false,
+  onEdit,
+  onDelete,
+}) => {
   const [expanded, setExpanded] = useState(false);
 
   if (reviews.length === 0) {
@@ -34,10 +40,10 @@ const ReviewList = ({ reviews = [], isLoggedIn = false, onEdit, onDelete }) => {
           <ReviewItem
             key={review.id}
             review={review}
-            // 로그인 상태가 아니면 무조건 false로 덮어써서 방어한다
             isMine={
               isLoggedIn && Boolean(review.isAuthor) && !review.authorDeleted
             }
+            isBusy={isBusy}
             onEdit={onEdit}
             onDelete={onDelete}
           />
