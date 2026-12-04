@@ -396,6 +396,7 @@ function Mypage() {
                       ref={firstNameRef}
                       id="firstName"
                       type="text"
+                      disabled={isSaving}
                       value={firstName}
                       placeholder="ex)길동"
                       onChange={handleInputChange(setFirstName)}
@@ -412,6 +413,7 @@ function Mypage() {
                       id="lastName"
                       placeholder="ex)홍"
                       type="text"
+                      disabled={isSaving}
                       value={lastName}
                       onChange={handleInputChange(setLastName)}
                     />
@@ -432,6 +434,7 @@ function Mypage() {
                       ref={contactRef}
                       id="contact"
                       type="tel"
+                      disabled={isSaving}
                       placeholder="ex)010-0000-0000"
                       value={contact}
                       onChange={handleInputChange(setContact)}
@@ -448,6 +451,7 @@ function Mypage() {
                       ref={addressRef}
                       id="address"
                       type="text"
+                      disabled={isSaving}
                       value={address}
                       onChange={handleInputChange(setAddress)}
                     />
@@ -519,10 +523,12 @@ function Mypage() {
                 description={
                   "회원 탈퇴를 진행하시겠습니까?\n탈퇴 후 계정 정보가 모두 삭제되며 복구가 불가능 합니다."
                 }
-                confirmText="Confirm"
+                confirmText={isDeleting ? "처리 중..." : "Confirm"}
                 confirmTitle="회원 탈퇴"
                 confirmDisabled={isBusy}
-                onClose={() => setIsDeleteUserModalOpen(false)}
+                onClose={() => {
+                  if (!isDeleting) setIsDeleteUserModalOpen(false);
+                }}
                 onConfirm={handleDeleteUser}
               />
             )}
@@ -530,8 +536,7 @@ function Mypage() {
               <Modal
                 title="Change Password"
                 description="현재 비밀번호와 변경할 비밀번호를 입력해 주세요."
-                confirmText="Save"
-                confirmTitle="저장"
+                confirmText={isPasswordSaving ? "Saving..." : "Save"}
                 confirmDisabled={isBusy}
                 icon={<IconPencil size={24} stroke={1.5} color="#ff5a2f" />}
                 onClose={handlePasswordModalClose}
@@ -552,6 +557,7 @@ function Mypage() {
                       <PasswordInput
                         id="currentPassword"
                         type={showCurrentPassword ? "text" : "password"}
+                        disabled={isPasswordSaving}
                         autoComplete="current-password"
                         placeholder="Current Password"
                         value={currentPassword}
@@ -593,6 +599,7 @@ function Mypage() {
                       <PasswordInput
                         id="newPassword"
                         type={showNewPassword ? "text" : "password"}
+                        disabled={isPasswordSaving}
                         autoComplete="new-password"
                         placeholder={NEW_PASSWORD_PLACEHOLDER}
                         value={newPassword}
@@ -630,6 +637,7 @@ function Mypage() {
                       <PasswordInput
                         id="newPasswordConfirm"
                         type={showNewPasswordConfirm ? "text" : "password"}
+                        disabled={isPasswordSaving}
                         autoComplete="new-password"
                         placeholder={NEW_PASSWORD_PLACEHOLDER}
                         value={newPasswordConfirm}
