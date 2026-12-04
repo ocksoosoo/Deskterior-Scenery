@@ -45,7 +45,7 @@ function WishlistSection() {
     user && loadedUser === user
       ? items.filter((item) => likedIds.has(item.id))
       : [];
-  const visibleItems = items.slice(0, visibleCount);
+  const visibleItems = currentItems.slice(0, visibleCount);
   const hasItems = currentItems.length > 0;
   const hasMore = visibleCount < currentItems.length;
   const isWishlistLoading = Boolean(user) && (isLoading || loadedUser !== user);

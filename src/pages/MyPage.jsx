@@ -7,6 +7,7 @@ import {
 } from "../schema/AuthSchema";
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "react-router";
+import useRequestLock from "../hook/useRequestLock";
 import useLoadingStore from "../store/UseLoadingStore";
 import useLogout from "../hook/useLogout";
 import { clearAuthSession } from "../utils/clearAuthSession";
@@ -88,9 +89,11 @@ function Mypage() {
   const [errors, setErrors] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [shakingButton, setShakingButton] = useState(false);
-
-  const [isSaving, setIsSaving] = useState(false);
-  const [isPasswordSaving, setIsPasswordSaving] = useState(false);
+  const { pendingAction, startRequest } = useRequestLock();
+  const isSaving = pendingAction === "profile";
+  const isPasswordSaving = pendingAction === "password";
+  const isDeleting = pendingAction === "delete";
+  const isBusy = pendingAction !== null;
 
   const [showCurrentPassword, toggleCurrentPassword, setShowCurrentPassword] =
     useToggle();
@@ -151,7 +154,7 @@ function Mypage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (isSaving) return;
+    if (isBusy) return;
 
     const updatedUserInfo = MyPageSchema.safeParse({
       firstName,
@@ -163,49 +166,52 @@ function Mypage() {
 
     if (!updatedUserInfo.success) {
       const ErrorsMsg = z.flattenError(updatedUserInfo.error).fieldErrors;
+
       setErrors(Object.values(ErrorsMsg).flat()[0]);
       setShakingButton(true);
 
       const firstErrorField = updatedUserInfo.error.issues[0]?.path[0];
-
       const inputRefs = {
         firstName: firstNameRef,
         lastName: lastNameRef,
         contact: contactRef,
         address: addressRef,
       };
-
       inputRefs[firstErrorField]?.current?.focus();
-
       return;
     }
+
+    const request = startRequest("profile");
+
+    if (!request) return;
 
     const isSessionChanged = createAuthSessionGuard();
 
     try {
-      setIsSaving(true);
-
       const formattedUserInfo = {
         ...updatedUserInfo.data,
         contact: formatPhoneNumber(updatedUserInfo.data.contact),
       };
-      await updateMe(formattedUserInfo);
-      if (isSessionChanged()) return;
+
+      const result = await updateMe(formattedUserInfo);
+
+      if (!request.isCurrent() || isSessionChanged()) return;
+      if (result?.success === false)
+        throw new Error(result.message || "회원정보 수정에 실패했습니다.");
+
       setSavedFirstName(formattedUserInfo.firstName);
       setSavedLastName(formattedUserInfo.lastName);
       setContact(formattedUserInfo.contact);
       setAddress(formattedUserInfo.address);
-      setSavedFirstName(formattedUserInfo.firstName);
-      setSavedLastName(formattedUserInfo.lastName);
       showSuccessToast("회원정보 수정 완료!");
       setShakingButton(false);
       setErrors("");
     } catch {
-      if (isSessionChanged()) return;
+      if (!request.isCurrent() || isSessionChanged()) return;
       setShakingButton(true);
       showFailToast("회원정보 수정이 실패하였습니다. 다시 시도해주세요.");
     } finally {
-      setIsSaving(false);
+      request.finish();
     }
   };
 
@@ -228,24 +234,35 @@ function Mypage() {
   };
 
   const handleDeleteUser = async () => {
+    if (isBusy) return;
+
+    const request = startRequest("delete");
+
+    if (!request) return;
+
     const isSessionChanged = createAuthSessionGuard();
 
     try {
-      await deleteMe();
-      if (isSessionChanged()) return;
+      const result = await deleteMe();
+
+      if (!request.isCurrent() || isSessionChanged()) return;
+      if (result?.success === false)
+        throw new Error(result.message || "회원 탈퇴에 실패했습니다.");
+
       clearAuthSession();
       showSuccessToast("회원 탈퇴가 완료되었습니다.");
       navigate("/");
     } catch {
-      if (isSessionChanged()) return;
+      if (!request.isCurrent() || isSessionChanged()) return;
       showFailToast("회원 탈퇴에 실패했습니다. 다시 시도해주세요.");
     } finally {
-      setIsDeleteUserModalOpen(false);
+      if (request.isCurrent()) setIsDeleteUserModalOpen(false);
+      request.finish();
     }
   };
 
   const handlePasswordChange = async () => {
-    if (isPasswordSaving) return;
+    if (isBusy) return;
 
     if (!currentPassword) {
       setPasswordError("현재 비밀번호를 입력해주세요.");
@@ -281,6 +298,10 @@ function Mypage() {
       return;
     }
 
+    const request = startRequest("password");
+
+    if (!request) return;
+
     const isSessionChanged = createAuthSessionGuard();
 
     try {
@@ -289,7 +310,7 @@ function Mypage() {
         newPassword,
       });
 
-      if (isSessionChanged()) return;
+      if (!request.isCurrent() || isSessionChanged()) return;
       if (result?.success === false) {
         setPasswordError(result.message || "비밀번호 변경에 실패했습니다.");
         return;
@@ -299,10 +320,10 @@ function Mypage() {
       setIsPasswordChangeModalOpen(false);
       showSuccessToast("비밀번호가 성공적으로 변경되었습니다.");
     } catch (error) {
-      if (isSessionChanged()) return;
-      setPasswordError(error.message);
+      if (!request.isCurrent() || isSessionChanged()) return;
+      setPasswordError(error.message || "비밀번호 변경에 실패했습니다.");
     } finally {
-      setIsPasswordSaving(false);
+      request.finish();
     }
   };
 
@@ -446,7 +467,7 @@ function Mypage() {
                   <SaveButton
                     className={shakingButton ? "shake" : ""}
                     type="submit"
-                    disabled={isSaving}
+                    disabled={isBusy}
                     title={isSaving ? "저장 중" : "회원정보 저장"}
                     onAnimationEnd={() => setShakingButton(false)}
                   >
@@ -468,12 +489,14 @@ function Mypage() {
               <SettingsBtnGroup>
                 <SettingsDeleteBtn
                   title="회원 탈퇴"
+                  disabled={isBusy}
                   onClick={() => setIsDeleteUserModalOpen(true)}
                 >
                   Delete account
                 </SettingsDeleteBtn>
                 <SettingsChangeBtn
                   title="비밀번호 변경"
+                  disabled={isBusy}
                   onClick={() => setIsPasswordChangeModalOpen(true)}
                 >
                   Change Password
@@ -498,6 +521,7 @@ function Mypage() {
                 }
                 confirmText="Confirm"
                 confirmTitle="회원 탈퇴"
+                confirmDisabled={isBusy}
                 onClose={() => setIsDeleteUserModalOpen(false)}
                 onConfirm={handleDeleteUser}
               />
@@ -508,6 +532,7 @@ function Mypage() {
                 description="현재 비밀번호와 변경할 비밀번호를 입력해 주세요."
                 confirmText="Save"
                 confirmTitle="저장"
+                confirmDisabled={isBusy}
                 icon={<IconPencil size={24} stroke={1.5} color="#ff5a2f" />}
                 onClose={handlePasswordModalClose}
                 onConfirm={handlePasswordChange}

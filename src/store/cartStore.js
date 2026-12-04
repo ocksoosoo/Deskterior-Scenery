@@ -109,6 +109,7 @@ const useCartStore = create(
         const session = getMemberSession();
 
         if (
+          activeCartAction ||
           get().isMerging ||
           (!session && (checkIsLoggedIn() || localStorage.getItem("token")))
         )
@@ -263,7 +264,12 @@ const useCartStore = create(
         }),
 
         updateQuantity: withCartActionLock(async (cartItemId, quantity) => {
-          if (quantity < 1) return;
+          if (
+            !Number.isInteger(quantity) ||
+            quantity < 1 ||
+            !get().cartItems.some((item) => item.cartItemId === cartItemId)
+          )
+            return false;
 
           const session = getActionSession();
 
@@ -286,19 +292,20 @@ const useCartStore = create(
 
         increaseQuantity: (cartItemId) => {
           const item = get().cartItems.find((i) => i.cartItemId === cartItemId);
-
-          if (!item) return;
-
+          if (!item) return false;
           return get().updateQuantity(cartItemId, item.quantity + 1);
         },
 
         decreaseQuantity: (cartItemId) => {
           const item = get().cartItems.find((i) => i.cartItemId === cartItemId);
-          if (!item || item.quantity <= 1) return;
+          if (!item || item.quantity <= 1) return false;
           return get().updateQuantity(cartItemId, item.quantity - 1);
         },
 
         removeItem: withCartActionLock(async (cartItemId) => {
+          if (!get().cartItems.some((item) => item.cartItemId === cartItemId))
+            return false;
+
           const session = getActionSession();
 
           if (session) {
@@ -317,24 +324,35 @@ const useCartStore = create(
         }),
 
         removeSelectedItems: withCartActionLock(async (cartItemIds) => {
+          if (!Array.isArray(cartItemIds) || cartItemIds.length === 0)
+            return false;
+
+          const validIds = [...new Set(cartItemIds)].filter((id) =>
+            get().cartItems.some((item) => item.cartItemId === id),
+          );
+
+          if (validIds.length !== cartItemIds.length) return false;
+
           const session = getActionSession();
 
           if (session) {
             await runMemberAction(session, () =>
-              cartApi.removeSelectedItems(cartItemIds),
+              cartApi.removeSelectedItems(validIds),
             );
           }
 
           const { cartItems, unselectedItemIds } = get();
 
           setCart(
-            cartItems.filter((item) => !cartItemIds.includes(item.cartItemId)),
-            unselectedItemIds.filter((id) => !cartItemIds.includes(id)),
+            cartItems.filter((item) => !validIds.includes(item.cartItemId)),
+            unselectedItemIds.filter((id) => !validIds.includes(id)),
             session,
           );
         }),
 
         clearCart: withCartActionLock(async () => {
+          if (get().cartItems.length === 0) return false;
+
           const session = getActionSession();
 
           if (session)

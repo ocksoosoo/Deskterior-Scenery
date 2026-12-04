@@ -87,7 +87,7 @@ const ReviewForm = ({
           <S.Textarea
             value={content}
             readOnly={!isLoggedIn}
-            disabled={submitting}
+            disabled={isBusy}
             onClick={promptLogin}
             onFocus={promptLogin}
             placeholder={
@@ -109,7 +109,7 @@ const ReviewForm = ({
           {isEditing && (
             <S.CancelButton
               type="button"
-              disabled={submitting}
+              disabled={isBusy}
               title="취소"
               onClick={() => onCancel?.()}
             >
@@ -118,7 +118,7 @@ const ReviewForm = ({
           )}
           <S.SubmitButton
             type="submit"
-            disabled={submitting}
+            disabled={isBusy}
             title={
               submitting ? "저장 중" : isEditing ? "리뷰 수정" : "리뷰 등록"
             }
