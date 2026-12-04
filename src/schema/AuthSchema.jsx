@@ -2,8 +2,8 @@ import { z } from "zod";
 
 export const NEW_PASSWORD_MIN_LENGTH = 8;
 export const MIN_SPECIAL_CHAR_COUNT = 3;
-export const NEW_PASSWORD_PLACEHOLDER = `영문/숫자 포함 ${NEW_PASSWORD_MIN_LENGTH}개, 특수문자 ${MIN_SPECIAL_CHAR_COUNT}자 이상`;
-export const NEW_PASSWORD_REQUIREMENT_MESSAGE = `영문/숫자 포함 ${NEW_PASSWORD_MIN_LENGTH}개, 특수문자 (${MIN_SPECIAL_CHAR_COUNT}자 이상)`;
+export const NEW_PASSWORD_PLACEHOLDER = `영문/숫자 포함 ${NEW_PASSWORD_MIN_LENGTH}자 이상, 특수문자 ${MIN_SPECIAL_CHAR_COUNT}개 이상`;
+export const NEW_PASSWORD_REQUIREMENT_MESSAGE = `영문/숫자 포함 ${NEW_PASSWORD_MIN_LENGTH}자 이상, 특수문자 ${MIN_SPECIAL_CHAR_COUNT}개 이상`;
 const SPECIAL_CHARACTER_PATTERN = /[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]/g;
 
 const isValidNewPassword = (value) =>
