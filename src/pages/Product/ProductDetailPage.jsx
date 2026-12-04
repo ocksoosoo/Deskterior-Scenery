@@ -20,12 +20,8 @@ import {
 import { getProduct } from "../../api/productsApi";
 import useCartStore from "../../store/cartStore";
 import useWishlistStore from "../../store/wishlistStore";
-import {
-  getReviews,
-  createReview,
-  updateReview,
-  deleteReview,
-} from "../../api/reviewsApi";
+import { getReviews, updateReview, deleteReview } from "../../api/reviewsApi";
+import useProductReviews from "../../hook/useProductReviews";
 import * as S from "../../styles/ProductDetail/ProductDetailPage.styles";
 
 const ProductDetailPage = () => {
@@ -86,40 +82,15 @@ const ProductDetailPage = () => {
   }, [id]);
 
   const isCurrentProduct = product != null && String(product.id) === id;
-  const [reviews, setReviews] = useState([]);
-
-  const [loadedReviewsForId, setLoadedReviewsForId] = useState(null);
-  const reviewsLoaded = loadedReviewsForId === id;
+  const { reviews, reviewsLoaded, reviewError, reloadReviews } =
+    useProductReviews(id, user);
   const productLoaded = loadedProductForId === id;
 
-  // 상품(id)이 바뀌거나 로그인 상태(user)가 바뀌면 리뷰 목록 새로 조회
   useEffect(() => {
-    let alive = true;
-    getReviews(id)
-      .then((data) => {
-        if (alive) setReviews(data.reviews);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (alive) setLoadedReviewsForId(id);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [id, user]);
-
-  useEffect(() => {
-    if (!productLoaded || !reviewsLoaded) {
-      return;
-    }
+    if (!productLoaded || !reviewsLoaded) return;
 
     finishPageLoading(pathname);
   }, [productLoaded, reviewsLoaded, pathname, finishPageLoading]);
-
-  const reloadReviews = () =>
-    getReviews(id)
-      .then((data) => setReviews(data.reviews))
-      .catch(() => {});
 
   useEffect(() => {
     if (!hash || !isCurrentProduct || !reviewsLoaded) return;
@@ -227,18 +198,26 @@ const ProductDetailPage = () => {
     const isSessionChanged = createAuthSessionGuard();
     await createReview(id, payload);
     if (isSessionChanged()) return;
-    await reloadReviews();
-    if (isSessionChanged()) return;
-    showSuccessToast("리뷰가 등록되었습니다.");
+    const result = await reloadReviews();
+    if (isSessionChanged() || result === "ignored") return;
+    showSuccessToast(
+      result === "error"
+        ? "리뷰 등록 완료 (목록 갱신 실패)"
+        : "리뷰가 등록되었습니다.",
+    );
   };
 
   const handleUpdateReview = async (reviewId, payload) => {
     const isSessionChanged = createAuthSessionGuard();
     await updateReview(reviewId, payload);
     if (isSessionChanged()) return;
-    await reloadReviews();
-    if (isSessionChanged()) return;
-    showSuccessToast("리뷰가 수정되었습니다.");
+    const result = await reloadReviews();
+    if (isSessionChanged() || result === "ignored") return;
+    showSuccessToast(
+      result === "error"
+        ? "리뷰 수정 완료 (목록 갱신 실패)"
+        : "리뷰가 수정되었습니다.",
+    );
   };
 
   const handleDeleteReview = async (reviewId) => {
@@ -247,9 +226,13 @@ const ProductDetailPage = () => {
     try {
       await deleteReview(reviewId);
       if (isSessionChanged()) return;
-      await reloadReviews();
-      if (isSessionChanged()) return;
-      showSuccessToast("리뷰가 삭제되었습니다.");
+      const result = await reloadReviews();
+      if (isSessionChanged() || result === "ignored") return;
+      showSuccessToast(
+        result === "error"
+          ? "리뷰 삭제 완료 (목록 갱신 실패)"
+          : "리뷰가 삭제되었습니다.",
+      );
     } catch (err) {
       if (isSessionChanged()) return;
       showFailToast(err.message || "리뷰 삭제에 실패했습니다.");
@@ -322,6 +305,8 @@ const ProductDetailPage = () => {
                 price={product.price}
                 description={product.description}
                 onShare={handleShare}
+                reviewError={reviewError}
+                reviewsLoaded={reviewsLoaded}
               />
               <PurchaseBox
                 quantity={quantity}
@@ -348,6 +333,8 @@ const ProductDetailPage = () => {
             onCreate={handleCreateReview}
             onUpdate={handleUpdateReview}
             onDelete={handleDeleteReview}
+            reviewError={reviewError}
+            reviewsLoaded={reviewsLoaded}
           />
 
           <MobileCtaBar

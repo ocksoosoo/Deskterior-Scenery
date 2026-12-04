@@ -13,6 +13,8 @@ const ReviewSection = ({
   onCreate,
   onUpdate,
   onDelete,
+  reviewError = false,
+  reviewsLoaded = true,
 }) => {
   const [editingId, setEditingId] = useState(null);
 
@@ -43,7 +45,6 @@ const ReviewSection = ({
           구매한 상품에 대한 평가를 남기고 다른 사용자의 리뷰를 확인해 보세요.
         </S.Subtitle>
       </S.Header>
-
       <ReviewForm
         key={editingId ?? "new"}
         isLoggedIn={isLoggedIn}
@@ -51,15 +52,27 @@ const ReviewSection = ({
         onSubmit={handleSubmit}
         onCancel={() => setEditingId(null)}
       />
-
-      <ReviewSummary average={average} count={reviews.length} />
-
-      <ReviewList
-        reviews={reviews}
-        isLoggedIn={isLoggedIn}
-        onEdit={setEditingId}
-        onDelete={handleDelete}
-      />
+      {!reviewsLoaded ? (
+        <S.EmptyState>
+          <S.EmptyText role="status">리뷰를 불러오는 중입니다.</S.EmptyText>
+        </S.EmptyState>
+      ) : reviewError ? (
+        <S.EmptyState role="alert">
+          <S.EmptyIcon aria-hidden="true" />
+          <S.EmptyText>리뷰를 불러오지 못했습니다.</S.EmptyText>
+          <S.EmptyText>새로고침 후 다시 시도해주세요.</S.EmptyText>
+        </S.EmptyState>
+      ) : (
+        <>
+          <ReviewSummary average={average} count={reviews.length} />
+          <ReviewList
+            reviews={reviews}
+            isLoggedIn={isLoggedIn}
+            onEdit={setEditingId}
+            onDelete={handleDelete}
+          />
+        </>
+      )}
     </S.Section>
   );
 };

@@ -406,7 +406,13 @@ function MobileProductGroup({ title, items, isBest = false, onAddToCart }) {
   );
 }
 
-function ProductGroup({ title, items, isBest = false, onAddToCart }) {
+function ProductGroup({
+  title,
+  items,
+  isBest = false,
+  onAddToCart,
+  hasError = false,
+}) {
   const theme = useTheme();
   const mobileQuery = theme.media.mobile.replace("@media", "").trim();
 
@@ -429,6 +435,17 @@ function ProductGroup({ title, items, isBest = false, onAddToCart }) {
       mediaQuery.removeEventListener("change", handleChange);
     };
   }, [mobileQuery]);
+
+  if (hasError) {
+    return (
+      <ProductsSection isBest={isBest}>
+        <ProductTitle>{title}</ProductTitle>
+        <p role="alert">
+          상품을 불러오지 못했습니다. 새로고침 후 다시 시도해주세요.
+        </p>
+      </ProductsSection>
+    );
+  }
 
   if (isMobile) {
     return (
@@ -454,10 +471,11 @@ function ProductGroup({ title, items, isBest = false, onAddToCart }) {
 function ProductSection({ onInitialLoadComplete }) {
   const [bestProducts, setBestProducts] = useState([]);
   const [newProducts, setNewProducts] = useState([]);
-
   const cartItems = useCartStore((s) => s.cartItems);
   const addToCart = useCartStore((s) => s.addToCart);
   const removeItem = useCartStore((s) => s.removeItem);
+  const [bestError, setBestError] = useState(false);
+  const [newError, setNewError] = useState(false);
 
   // 서버 API 호출 및 상태 업데이트
   useEffect(() => {
@@ -465,7 +483,7 @@ function ProductSection({ onInitialLoadComplete }) {
 
     const fetchMainProducts = async () => {
       try {
-        const [bestResult, newResult] = await Promise.all([
+        const [bestResult, newResult] = await Promise.allSettled([
           getProducts({
             isBest: true,
             soldOut: false,
@@ -481,14 +499,27 @@ function ProductSection({ onInitialLoadComplete }) {
           }),
         ]);
 
-        const bestItems = bestResult.products || [];
-        const newItems = newResult.products || [];
-
         if (!alive) return;
 
-        setBestProducts(bestItems);
-        setNewProducts(newItems);
+        const bestItems =
+          bestResult.status === "fulfilled" &&
+          Array.isArray(bestResult.value?.products)
+            ? bestResult.value.products
+            : null;
+        const newItems =
+          newResult.status === "fulfilled" &&
+          Array.isArray(newResult.value?.products)
+            ? newResult.value.products
+            : null;
+
+        setBestProducts(bestItems ?? []);
+        setNewProducts(newItems ?? []);
+        setBestError(bestItems === null);
+        setNewError(newItems === null);
       } catch {
+        if (!alive) return;
+        setBestError(true);
+        setNewError(true);
       } finally {
         if (alive) {
           onInitialLoadComplete?.(true);
@@ -532,7 +563,7 @@ function ProductSection({ onInitialLoadComplete }) {
         if (isSessionChanged()) return;
         showSuccessToast("장바구니에 담았습니다.");
       }
-    } catch (err) {
+    } catch {
       if (isSessionChanged()) return;
       showFailToast("장바구니 처리에 실패했습니다.");
     }
@@ -544,11 +575,13 @@ function ProductSection({ onInitialLoadComplete }) {
         title="Best Items"
         items={bestProducts}
         isBest
+        hasError={bestError}
         onAddToCart={handleAddToCart}
       />
       <ProductGroup
         title="New Items"
         items={newProducts}
+        hasError={newError}
         onAddToCart={handleAddToCart}
       />
     </>
