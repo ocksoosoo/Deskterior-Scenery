@@ -537,6 +537,7 @@ function Mypage() {
                 title="Change Password"
                 description="현재 비밀번호와 변경할 비밀번호를 입력해 주세요."
                 confirmText={isPasswordSaving ? "Saving..." : "Save"}
+                confirmTitle="저장"
                 confirmDisabled={isBusy}
                 icon={<IconPencil size={24} stroke={1.5} color="#ff5a2f" />}
                 onClose={handlePasswordModalClose}
