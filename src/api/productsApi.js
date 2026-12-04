@@ -57,5 +57,8 @@ export async function getProduct(productId) {
 export async function getProductRaw(productId) {
   const response = await clientApi(`/products/${productId}`);
 
+  if (response?.success === false || !response?.data)
+    throw new Error("상품 정보를 불러오지 못했습니다.");
+
   return response.data;
 }

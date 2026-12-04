@@ -15,6 +15,7 @@ import {
   InfoBox,
   ItemName,
   ItemPrice,
+  StockStatusText,
   ItemRight,
   QuantityBox,
   QuantityButton,
@@ -30,6 +31,8 @@ const CartItem = ({
   isSoldOut,
   isBest,
   isNew,
+  stock,
+  stockStatus = "available",
   isPriority,
   onToggleCheck,
   onIncrease,
@@ -39,6 +42,15 @@ const CartItem = ({
   const theme = useTheme();
 
   const [imageLoaded, setImageLoaded] = useState(false);
+
+  const isUnavailable = isSoldOut || stockStatus !== "available";
+  const isIncreaseDisabled =
+    isUnavailable || (Number.isInteger(stock) && item.quantity >= stock);
+  const isDecreaseDisabled =
+    isSoldOut ||
+    stockStatus === "loading" ||
+    stockStatus === "error" ||
+    item.quantity <= 1;
 
   const badges = [
     isSoldOut && {
@@ -62,7 +74,7 @@ const CartItem = ({
           type="checkbox"
           checked={isChecked}
           onChange={() => onToggleCheck(item.cartItemId)}
-          disabled={isSoldOut}
+          disabled={isUnavailable}
           aria-label={`${item.name} 선택`}
         />
 
@@ -94,6 +106,15 @@ const CartItem = ({
             <ItemName>{item.name}</ItemName>
           </Link>
           <ItemPrice>₩ {item.price.toLocaleString()}</ItemPrice>
+          {stockStatus === "loading" && (
+            <StockStatusText role="status">재고 확인 중</StockStatusText>
+          )}
+          {stockStatus === "error" && (
+            <StockStatusText>재고 확인 실패</StockStatusText>
+          )}
+          {stockStatus === "insufficient" && (
+            <StockStatusText>재고 부족 (최대 {stock}개)</StockStatusText>
+          )}
         </InfoBox>
       </ItemLeft>
 
@@ -102,7 +123,7 @@ const CartItem = ({
         <QuantityBox>
           <QuantityButton
             onClick={() => onDecrease(item.cartItemId)}
-            disabled={isSoldOut || item.quantity <= 1}
+            disabled={isDecreaseDisabled}
             aria-label={`${item.name} 수량 감소`}
           >
             -
@@ -110,7 +131,7 @@ const CartItem = ({
           <QuantityText>{item.quantity}</QuantityText>
           <QuantityButton
             onClick={() => onIncrease(item.cartItemId)}
-            disabled={isSoldOut}
+            disabled={isIncreaseDisabled}
             aria-label={`${item.name} 수량 증가`}
           >
             +

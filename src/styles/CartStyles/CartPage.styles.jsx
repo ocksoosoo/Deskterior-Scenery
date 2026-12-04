@@ -151,3 +151,29 @@ export const ItemListSection = styled.section(({ theme }) => ({
   borderRadius: theme.radius.md,
   overflow: "hidden",
 }));
+
+export const CartNotice = styled.div(({ theme }) => ({
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: theme.spacing.sm,
+  padding: theme.spacing.lg,
+  marginBottom: theme.spacing.lg,
+  backgroundColor: theme.colors.cards,
+  borderRadius: theme.radius.md,
+  textAlign: "center",
+  fontSize: theme.fontSize.sm,
+  color: theme.colors.secondText,
+  lineHeight: 1.5,
+  wordBreak: "keep-all",
+
+  "& > p": {
+    margin: 0,
+  },
+
+  [theme.media.mobile]: {
+    padding: theme.spacing.md,
+    fontSize: theme.fontSize.xs,
+  },
+}));

@@ -101,6 +101,7 @@ const useCartStore = create(
         unselectedItemIds: [],
         isLoading: false,
         error: null,
+        cartFetchError: null,
         guestCartItems: [],
         guestUnselectedItemIds: [],
         memberSelection: null,
@@ -129,6 +130,7 @@ const useCartStore = create(
           set({
             isLoading: true,
             error: null,
+            cartFetchError: null,
             ...(!get().memberCartLoaded && {
               cartItems: [],
               unselectedItemIds: [],
@@ -139,11 +141,14 @@ const useCartStore = create(
             const res = await cartApi.getCart();
 
             if (!isCurrentRequest()) return;
+            if (res?.success === false || !Array.isArray(res?.data))
+              throw new Error("장바구니 응답 오류");
 
             const cartItems = res.data;
             const selection = get().memberSelection;
             const ids =
               selection?.ownerId === getOwnerId(session) ? selection.ids : [];
+
             const unselectedItemIds = ids.filter((id) =>
               cartItems.some((item) => item.cartItemId === id),
             );
@@ -157,11 +162,12 @@ const useCartStore = create(
               ),
               memberCartLoaded: true,
               isLoading: false,
+              cartFetchError: null,
             });
-          } catch (err) {
+          } catch {
             if (isCurrentRequest()) {
               set({
-                error: err.message,
+                cartFetchError: "장바구니를 불러오지 못했습니다.",
                 isLoading: false,
               });
             }
@@ -307,6 +313,7 @@ const useCartStore = create(
             isLoading: false,
             isMerging: false,
             error: null,
+            cartFetchError: null,
           });
         },
 
@@ -323,6 +330,7 @@ const useCartStore = create(
             isLoading: false,
             isMerging: false,
             error: null,
+            cartFetchError: null,
           });
         },
 
@@ -345,6 +353,7 @@ const useCartStore = create(
             isMerging: true,
             isLoading: true,
             error: null,
+            cartFetchError: null,
           });
 
           let failedCount = 0;
