@@ -7,6 +7,8 @@ import * as S from "../../styles/ProductDetail/Review.styles";
 const ReviewForm = ({
   isLoggedIn = false,
   defaultValue,
+  submitting = false,
+  isBusy = false,
   onSubmit,
   onCancel,
 }) => {
@@ -15,16 +17,16 @@ const ReviewForm = ({
 
   const [rating, setRating] = useState(defaultValue?.rating ?? 0);
   const [content, setContent] = useState(defaultValue?.content ?? "");
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [loginModalOpen, setLoginModalOpen] = useState(false);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (submitting) return;
+    if (isBusy) return;
 
-    // 비로그인 상태에서도 버튼은 눌리되, 여기서 로그인 안내 모달로 분기
+    // 비로그인 상태에서도 버튼은 눌리되,
+    // 여기서 로그인 안내 모달로 분기
     if (!isLoggedIn) {
       setLoginModalOpen(true);
       return;
@@ -34,25 +36,27 @@ const ReviewForm = ({
       setError("별점을 선택해 주세요.");
       return;
     }
+
     if (content.trim() === "") {
       setError("리뷰 내용을 입력해 주세요.");
       return;
     }
 
-    setSubmitting(true);
     setError("");
 
     try {
-      await onSubmit?.({ rating, content: content.trim() });
+      const result = await onSubmit?.({
+        rating,
+        content: content.trim(),
+      });
 
+      if (result !== true) return;
       if (!isEditing) {
         setRating(0);
         setContent("");
       }
     } catch {
       setError("저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -69,7 +73,7 @@ const ReviewForm = ({
             <ReviewStars
               value={rating}
               onChange={
-                isLoggedIn && !submitting
+                isLoggedIn && !isBusy
                   ? (nextRating) => {
                       setRating(nextRating);
                       setError("");

@@ -38,9 +38,8 @@ const ProductDetailPage = () => {
 
   const [quantity, setQuantity] = useState(1);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-
   const addToCart = useCartStore((s) => s.addToCart);
-
+  const isCartMutating = useCartStore((s) => s.isCartMutating || s.isMerging);
   const [product, setProduct] = useState(null);
   const [productError, setProductError] = useState(false);
 
@@ -53,7 +52,9 @@ const ProductDetailPage = () => {
 
   const isWished = useWishlistStore((state) => state.likedIds.has(product?.id));
   const toggleWish = useWishlistStore((state) => state.toggleLike);
-  const [isWishlistPending, setIsWishlistPending] = useState(false);
+  const isWishlistPending = useWishlistStore(
+    (state) => state.isWishlistMutating,
+  );
   const [loadedProductForId, setLoadedProductForId] = useState(null);
 
   useEffect(() => {
@@ -128,12 +129,11 @@ const ProductDetailPage = () => {
         reviewCount;
 
   const handleAddToCart = async () => {
-    if (!product) return;
-
+    if (!product || product.soldOut) return;
     const isSessionChanged = createAuthSessionGuard();
 
     try {
-      await addToCart(
+      const result = await addToCart(
         {
           productId: product.id,
           name: product.name,
@@ -144,23 +144,21 @@ const ProductDetailPage = () => {
         quantity,
       );
 
-      if (isSessionChanged()) return;
+      if (!result || isSessionChanged()) return;
       showSuccessToast("장바구니에 담았습니다.");
-    } catch (err) {
+    } catch {
       if (isSessionChanged()) return;
       showFailToast("장바구니 담기에 실패했습니다.");
     }
   };
 
   const handleToggleWish = async () => {
-    if (!product || isWishlistPending) return;
+    if (!product || useWishlistStore.getState().isWishlistMutating) return;
 
     const isSessionChanged = createAuthSessionGuard();
-    setIsWishlistPending(true);
 
     try {
       const result = await toggleWish(product.id, isWished);
-
       if (!result || isSessionChanged()) return;
 
       showSuccessToast(
@@ -175,8 +173,6 @@ const ProductDetailPage = () => {
           ? err.message
           : "찜 변경에 실패했습니다.",
       );
-    } finally {
-      setIsWishlistPending(false);
     }
   };
 
@@ -197,46 +193,47 @@ const ProductDetailPage = () => {
   const handleCreateReview = async (payload) => {
     const isSessionChanged = createAuthSessionGuard();
     await createReview(id, payload);
-    if (isSessionChanged()) return;
+    if (isSessionChanged()) return false;
     const result = await reloadReviews();
-    if (isSessionChanged() || result === "ignored") return;
+    if (isSessionChanged() || result === "ignored") return false;
+
     showSuccessToast(
       result === "error"
         ? "리뷰 등록 완료 (목록 갱신 실패)"
         : "리뷰가 등록되었습니다.",
     );
+    return true;
   };
 
   const handleUpdateReview = async (reviewId, payload) => {
     const isSessionChanged = createAuthSessionGuard();
     await updateReview(reviewId, payload);
-    if (isSessionChanged()) return;
+    if (isSessionChanged()) return false;
     const result = await reloadReviews();
-    if (isSessionChanged() || result === "ignored") return;
+    if (isSessionChanged() || result === "ignored") return false;
+
     showSuccessToast(
       result === "error"
         ? "리뷰 수정 완료 (목록 갱신 실패)"
         : "리뷰가 수정되었습니다.",
     );
+    return true;
   };
 
   const handleDeleteReview = async (reviewId) => {
     const isSessionChanged = createAuthSessionGuard();
+    await deleteReview(reviewId);
+    if (isSessionChanged()) return false;
+    const result = await reloadReviews();
+    if (isSessionChanged() || result === "ignored") return false;
 
-    try {
-      await deleteReview(reviewId);
-      if (isSessionChanged()) return;
-      const result = await reloadReviews();
-      if (isSessionChanged() || result === "ignored") return;
-      showSuccessToast(
-        result === "error"
-          ? "리뷰 삭제 완료 (목록 갱신 실패)"
-          : "리뷰가 삭제되었습니다.",
-      );
-    } catch (err) {
-      if (isSessionChanged()) return;
-      showFailToast(err.message || "리뷰 삭제에 실패했습니다.");
-    }
+    showSuccessToast(
+      result === "error"
+        ? "리뷰 삭제 완료 (목록 갱신 실패)"
+        : "리뷰가 삭제되었습니다.",
+    );
+
+    return true;
   };
 
   if (productError) {
@@ -319,6 +316,7 @@ const ProductDetailPage = () => {
                 onToggleWish={handleToggleWish}
                 wishPending={isWishlistPending}
                 soldOut={product.soldOut}
+                isSubmitting={isCartMutating}
               />
             </S.InfoColumn>
           </S.TopGrid>
@@ -326,7 +324,7 @@ const ProductDetailPage = () => {
           <ProductDetailContent sections={product.detailSections} />
 
           <ReviewSection
-            key={id}
+            key={`${id}:${user?.id ?? "guest"}`}
             reviews={reviews}
             average={averageRating}
             isLoggedIn={Boolean(user)}
@@ -344,6 +342,7 @@ const ProductDetailPage = () => {
             onAddToCart={handleAddToCart}
             onCheckout={handleCheckout}
             soldOut={product.soldOut}
+            isSubmitting={isCartMutating}
           />
         </S.Page>
       </S.Wrapper>

@@ -33,6 +33,7 @@ const CartItem = ({
   isNew,
   stock,
   stockStatus = "available",
+  isCartMutating = false,
   isPriority,
   onToggleCheck,
   onIncrease,
@@ -42,11 +43,13 @@ const CartItem = ({
   const theme = useTheme();
 
   const [imageLoaded, setImageLoaded] = useState(false);
-
   const isUnavailable = isSoldOut || stockStatus !== "available";
   const isIncreaseDisabled =
-    isUnavailable || (Number.isInteger(stock) && item.quantity >= stock);
+    isCartMutating ||
+    isUnavailable ||
+    (Number.isInteger(stock) && item.quantity >= stock);
   const isDecreaseDisabled =
+    isCartMutating ||
     isSoldOut ||
     stockStatus === "loading" ||
     stockStatus === "error" ||
@@ -74,7 +77,7 @@ const CartItem = ({
           type="checkbox"
           checked={isChecked}
           onChange={() => onToggleCheck(item.cartItemId)}
-          disabled={isUnavailable}
+          disabled={isUnavailable || isCartMutating}
           aria-label={`${item.name} 선택`}
         />
 
@@ -145,6 +148,7 @@ const CartItem = ({
         </TotalPrice>
 
         <DeleteButton
+          disabled={isCartMutating}
           onClick={() => onDelete(item.cartItemId)}
           aria-label={`${item.name} 삭제`}
         >

@@ -47,6 +47,7 @@ const CartPage = () => {
   const decreaseQuantity = useCartStore((s) => s.decreaseQuantity);
   const removeItem = useCartStore((s) => s.removeItem);
   const clearCart = useCartStore((s) => s.clearCart);
+  const isCartMutating = useCartStore((s) => s.isCartMutating);
   const removeSelectedItems = useCartStore((s) => s.removeSelectedItems);
   const unselectedItemIds = useCartStore((s) => s.unselectedItemIds);
   const toggleItemSelection = useCartStore((s) => s.toggleItemSelection);
@@ -117,7 +118,8 @@ const CartPage = () => {
     hasCartFetchError ||
     !productInfoReady ||
     checkedItems.length === 0 ||
-    isPaying;
+    isPaying ||
+    isCartMutating;
 
   // 결제 모달을 열었을 때의 상품 정보와 비교하기 위한 값
   const paymentKey = JSON.stringify(
@@ -157,8 +159,8 @@ const CartPage = () => {
     const isSessionChanged = createAuthSessionGuard();
 
     try {
-      await removeItem(id);
-      if (isSessionChanged()) return;
+      const result = await removeItem(id);
+      if (!result || isSessionChanged()) return;
       showSuccessToast("장바구니에서 삭제했습니다.");
     } catch (err) {
       if (isSessionChanged()) return;
@@ -167,6 +169,7 @@ const CartPage = () => {
   };
 
   const handleRemoveSelected = async () => {
+    if (useCartStore.getState().isCartMutating) return;
     if (checkedItems.length === 0) {
       showFailToast("삭제할 상품을 선택해주세요.");
       return;
@@ -175,8 +178,8 @@ const CartPage = () => {
     const isSessionChanged = createAuthSessionGuard();
 
     try {
-      await removeSelectedItems(checkedItems);
-      if (isSessionChanged()) return;
+      const result = await removeSelectedItems(checkedItems);
+      if (!result || isSessionChanged()) return;
       showSuccessToast("선택한 상품을 삭제했습니다.");
     } catch (err) {
       if (isSessionChanged()) return;
@@ -185,11 +188,13 @@ const CartPage = () => {
   };
 
   const confirmClearAll = async () => {
+    if (useCartStore.getState().isCartMutating) return;
+
     const isSessionChanged = createAuthSessionGuard();
 
     try {
-      await clearCart();
-      if (isSessionChanged()) return;
+      const result = await clearCart();
+      if (!result || isSessionChanged()) return;
       showSuccessToast("장바구니를 비웠습니다.");
     } catch (err) {
       if (isSessionChanged()) return;
@@ -200,12 +205,12 @@ const CartPage = () => {
   };
 
   const handleIncrease = async (id) => {
-    const item = cartItems.find((item) => item.cartItemId === id);
-
+    if (useCartStore.getState().isCartMutating) return;
+    const item = useCartStore
+      .getState()
+      .cartItems.find((item) => item.cartItemId === id);
     if (!item) return;
-
     const stock = productInfoMap[item.productId]?.stock;
-
     if (
       getStockStatus(item) !== "available" ||
       !Number.isInteger(stock) ||
@@ -225,13 +230,17 @@ const CartPage = () => {
   };
 
   const handleDecrease = async (id) => {
-    const item = cartItems.find((item) => item.cartItemId === id);
+    if (useCartStore.getState().isCartMutating) return;
+
+    const item = useCartStore
+      .getState()
+      .cartItems.find((item) => item.cartItemId === id);
 
     if (!item || item.quantity <= 1) return;
-
     const stockStatus = getStockStatus(item);
-
-    if (stockStatus !== "available" && stockStatus !== "insufficient") return;
+    if (stockStatus !== "available" && stockStatus !== "insufficient") {
+      return;
+    }
 
     const isSessionChanged = createAuthSessionGuard();
 
@@ -245,7 +254,9 @@ const CartPage = () => {
 
   // 결제 모달 열기
   const handleCheckout = () => {
-    if (paymentPendingRef.current) return;
+    if (paymentPendingRef.current || useCartStore.getState().isCartMutating) {
+      return;
+    }
 
     if (!user) {
       showFailToast("로그인이 필요한 서비스입니다.");
@@ -280,7 +291,11 @@ const CartPage = () => {
 
   // 결제 확인
   const confirmPayment = async () => {
-    if (!paymentSelection || paymentPendingRef.current) {
+    if (
+      !paymentSelection ||
+      paymentPendingRef.current ||
+      useCartStore.getState().isCartMutating
+    ) {
       return;
     }
 
@@ -296,15 +311,13 @@ const CartPage = () => {
     }
 
     const isSessionChanged = createAuthSessionGuard();
-
     paymentPendingRef.current = true;
     setIsPaying(true);
     setPaymentSelection(null);
 
     try {
-      await removeSelectedItems(checkedItems);
-
-      if (isSessionChanged()) return;
+      const result = await removeSelectedItems(checkedItems);
+      if (!result || isSessionChanged()) return;
       showSuccessToast("결제가 완료되었습니다.");
     } catch (err) {
       if (isSessionChanged()) return;
@@ -343,19 +356,25 @@ const CartPage = () => {
                 <SelectAllCheckbox
                   type="checkbox"
                   checked={isAllChecked}
-                  disabled={availableItems.length === 0}
+                  disabled={availableItems.length === 0 || isCartMutating}
                   onChange={handleToggleAllCheck}
                   aria-label="전체 상품 선택"
                 />
                 Selected All
               </SelectAllLabel>
 
-              <SelectedDeleteButton onClick={handleRemoveSelected}>
+              <SelectedDeleteButton
+                disabled={isCartMutating}
+                onClick={handleRemoveSelected}
+              >
                 Selected Delete
               </SelectedDeleteButton>
             </LeftActionGroup>
 
-            <ClearAllButton onClick={() => setIsClearModalOpen(true)}>
+            <ClearAllButton
+              disabled={isCartMutating}
+              onClick={() => setIsClearModalOpen(true)}
+            >
               All Delete
             </ClearAllButton>
           </ActionBar>
@@ -396,6 +415,7 @@ const CartPage = () => {
                     onIncrease={handleIncrease}
                     onDecrease={handleDecrease}
                     onDelete={handleDelete}
+                    isCartMutating={isCartMutating}
                   />
                 );
               })}
@@ -441,6 +461,7 @@ const CartPage = () => {
           description="정말 모두 지우시겠습니까?"
           confirmText="Delete"
           confirmTitle="전체 삭제"
+          confirmDisabled={isCartMutating}
           onClose={() => setIsClearModalOpen(false)}
           onConfirm={confirmClearAll}
         />

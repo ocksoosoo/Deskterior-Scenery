@@ -22,9 +22,14 @@ const ProductCard = ({
   imagePriority = false,
 }) => {
   const theme = useTheme();
+  const isCartMutating = useCartStore(
+    (state) => state.isCartMutating || state.isMerging,
+  );
   const liked = useWishlistStore((state) => state.likedIds.has(product.id));
   const toggleLike = useWishlistStore((state) => state.toggleLike);
-  const [isWishlistPending, setIsWishlitPending] = useState(false);
+  const isWishlistPending = useWishlistStore(
+    (state) => state.isWishlistMutating,
+  );
   const [justAdded, setJustAdded] = useState(false);
   const clipId = useId();
   const inCart = useCartStore((state) =>
@@ -41,10 +46,8 @@ const ProductCard = ({
   const isClickable = Boolean(product?.id) && product.id !== "placeholder";
 
   const handleToggleLike = async () => {
-    // 연속 클릭으로 요청이 중복되는 것을 방지
-    if (isWishlistPending) return;
+    if (useWishlistStore.getState().isWishlistMutating) return;
     const isSessionChanged = createAuthSessionGuard();
-    setIsWishlitPending(true);
 
     try {
       const result = await toggleLike(product.id, liked);
@@ -64,14 +67,14 @@ const ProductCard = ({
           ? error.message
           : "찜 변경에 실패했습니다.",
       );
-    } finally {
-      setIsWishlitPending(false);
     }
   };
 
-  const handleAddToCart = () => {
-    onAddToCart?.(product.id);
-    setJustAdded(true);
+  const handleAddToCart = async () => {
+    if (useCartStore.getState().isCartMutating) return;
+    const result = await onAddToCart?.(product.id);
+
+    if (result === true) setJustAdded(true);
   };
 
   return (
@@ -129,9 +132,10 @@ const ProductCard = ({
             aria-label="장바구니 담기"
             title="담기"
             onClick={handleAddToCart}
+            disabled={isCartMutating}
             data-just-added={justAdded}
             onAnimationEnd={(event) => {
-              // 버튼 자신의 흔들림 애니메이션이 끝났을 때만 반응 (물결 애니메이션 버블링 제외)
+              // 버튼 자신의 흔들림 애니메이션이 끝났을 때만 반응
               if (event.target === event.currentTarget) setJustAdded(false);
             }}
           >

@@ -33,7 +33,7 @@ const MORE_PAGE_SIZE = 3;
 function WishlistSection() {
   const [items, setItems] = useState([]);
   const [visibleCount, setVisiblecount] = useState(INITIAL_PAGE_SIZE);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const isDeleting = useWishlistStore((state) => state.isWishlistMutating);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [retryCount, setRetryCount] = useState(0);
@@ -46,8 +46,8 @@ function WishlistSection() {
       ? items.filter((item) => likedIds.has(item.id))
       : [];
   const visibleItems = items.slice(0, visibleCount);
-  const hasItems = items.length > 0;
-  const hasMore = visibleCount < items.length;
+  const hasItems = currentItems.length > 0;
+  const hasMore = visibleCount < currentItems.length;
   const isWishlistLoading = Boolean(user) && (isLoading || loadedUser !== user);
   const currentError = user && loadedUser === user ? errorMessage : "";
   const fetchWishlistFromStore = useWishlistStore(
@@ -124,10 +124,9 @@ function WishlistSection() {
   }, [user, fetchWishlistFromStore, fetchCatalog, retryCount]);
 
   async function handleConfirmDeleteAll() {
-    if (isDeleting) return;
+    if (useWishlistStore.getState().isWishlistMutating) return;
 
     const isSessionChanged = createAuthSessionGuard();
-    setIsDeleting(true);
 
     try {
       const result = await deleteAllWishlist();
@@ -141,8 +140,6 @@ function WishlistSection() {
     } catch (error) {
       if (isSessionChanged()) return;
       showFailToast(error.message || "위시리스트 전체 삭제에 실패했습니다.");
-    } finally {
-      setIsDeleting(false);
     }
   }
 
@@ -158,13 +155,11 @@ function WishlistSection() {
 
   async function handleAddToCart(productId) {
     const product = currentItems.find((item) => item.id === productId);
-
-    if (!product) return;
-
+    if (!product) return false;
     const isSessionChanged = createAuthSessionGuard();
 
     try {
-      await addToCart(
+      const result = await addToCart(
         {
           productId: product.id,
           name: product.name,
@@ -174,12 +169,14 @@ function WishlistSection() {
         },
         1,
       );
-
-      if (isSessionChanged()) return;
+      if (!result || isSessionChanged()) return false;
       showSuccessToast("장바구니에 담았습니다.");
+      return true;
     } catch (error) {
-      if (isSessionChanged()) return;
+      if (isSessionChanged()) return false;
       showFailToast(error.message || "장바구니에 담지 못했습니다.");
+
+      return false;
     }
   }
 
@@ -278,6 +275,7 @@ function WishlistSection() {
           description="위시리스트의 모든 상품을 삭제하시겠습니까?"
           confirmText="Delete"
           confirmTitle="전체 삭제"
+          confirmDisabled={isDeleting}
           onClose={() => setIsDeleteModalOpen(false)}
           onConfirm={handleConfirmDeleteAll}
         />

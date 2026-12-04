@@ -13,7 +13,13 @@ const formatDate = (raw) => {
   return `${yyyy}.${mm}.${dd}`;
 };
 
-const ReviewItem = ({ review, isMine = false, onEdit, onDelete }) => {
+const ReviewItem = ({
+  review,
+  isMine = false,
+  isBusy = false,
+  onEdit,
+  onDelete,
+}) => {
   // 탈퇴한 회원이 쓴 리뷰는 백엔드가 authorDeleted 플래그로 알려줌 —
   // 리뷰 자체는 남기고 작성자 표시만 익명 처리
   const authorName = review.authorDeleted
@@ -36,6 +42,8 @@ const ReviewItem = ({ review, isMine = false, onEdit, onDelete }) => {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   const confirmDelete = () => {
+    if (isBusy) return;
+
     setDeleteModalOpen(false);
     onDelete?.(review.id);
   };
@@ -54,6 +62,7 @@ const ReviewItem = ({ review, isMine = false, onEdit, onDelete }) => {
             <S.ItemActions>
               <S.ActionButton
                 type="button"
+                disabled={isBusy}
                 aria-label={`${authorName} 리뷰 수정`}
                 onClick={() => onEdit?.(review.id)}
               >
@@ -61,6 +70,7 @@ const ReviewItem = ({ review, isMine = false, onEdit, onDelete }) => {
               </S.ActionButton>
               <S.ActionButton
                 type="button"
+                disabled={isBusy}
                 aria-label={`${authorName} 리뷰 삭제`}
                 onClick={() => setDeleteModalOpen(true)}
               >
@@ -82,6 +92,7 @@ const ReviewItem = ({ review, isMine = false, onEdit, onDelete }) => {
 
       {deleteModalOpen && (
         <ReviewDeleteModal
+          confirmDisabled={isBusy}
           onClose={() => setDeleteModalOpen(false)}
           onConfirm={confirmDelete}
         />
