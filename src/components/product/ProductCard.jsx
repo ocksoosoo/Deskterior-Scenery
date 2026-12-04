@@ -5,6 +5,7 @@ import Badge from "../common/Badge";
 import { showSuccessToast, showFailToast } from "../common/ShowToast";
 import useWishlistStore from "../../store/wishlistStore";
 import useCartStore from "../../store/cartStore";
+import { createAuthSessionGuard } from "../../utils/createAuthSessionGuard";
 import PRODUCT_NAME_KO from "../../data/productNamesKo";
 import * as S from "../../styles/ListPageStyles/ProductCard.styles";
 
@@ -42,13 +43,13 @@ const ProductCard = ({
   const handleToggleLike = async () => {
     // 연속 클릭으로 요청이 중복되는 것을 방지
     if (isWishlistPending) return;
-
+    const isSessionChanged = createAuthSessionGuard();
     setIsWishlitPending(true);
 
     try {
       const result = await toggleLike(product.id, liked);
 
-      if (!result) return;
+      if (!result || isSessionChanged()) return;
       if (!result.liked) onWishlistRemove?.(product.id);
 
       showSuccessToast(
@@ -57,6 +58,7 @@ const ProductCard = ({
           : "위시리스트에서 삭제되었습니다.",
       );
     } catch (error) {
+      if (isSessionChanged()) return;
       showFailToast(
         error.message === "로그인 후 이용할 수 있습니다."
           ? error.message

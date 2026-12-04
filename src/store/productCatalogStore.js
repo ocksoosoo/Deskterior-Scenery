@@ -92,7 +92,7 @@ const useProductCatalogStore = create((set, get) => ({
         });
         return byId;
       })
-      .catch((err) => {
+      .catch(() => {
         set({ status: "error", lastFailedAt: Date.now() });
         return get().productsById ?? {};
       })

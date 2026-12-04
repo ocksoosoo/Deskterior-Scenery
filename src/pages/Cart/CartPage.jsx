@@ -1,9 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import useAuthStore from "../../store/UseAuthStore";
 import { Link, useLocation } from "react-router";
-import { toast } from "react-toastify";
-import { FailToastStyle } from "../../styles/FailToast.styles";
-import { SuccessToastStyle } from "../../styles/SuccessToast.styles";
 import useCartStore from "../../store/cartStore";
 import useCartProductInfo, {
   getProductStatus,
@@ -15,11 +12,12 @@ import EmptyCart from "../../components/cart/EmptyCart";
 import Modal from "../../components/common/Modal";
 import PaymentModal from "../../components/common/PaymentModal";
 import RecommendItems from "../../components/cart/RecommendItems";
-import FailToast from "../../components/common/FailToast";
-import SuccessToast from "../../components/common/SuccessToast";
 import useLoadingStore from "../../store/UseLoadingStore";
 import { ContinueButton } from "../../styles/CartStyles/EmptyCart.styles";
-
+import {
+  showSuccessToast,
+  showFailToast,
+} from "../../components/common/ShowToast";
 import {
   CartContainer,
   TitleWrapper,
@@ -36,21 +34,10 @@ import {
   CartNotice,
 } from "../../styles/CartStyles/CartPage.styles";
 
-const showFailToast = (message) =>
-  toast(<FailToast message={message} />, {
-    style: FailToastStyle,
-  });
-
-const showSuccessToast = (message) =>
-  toast(<SuccessToast message={message} />, {
-    style: SuccessToastStyle,
-  });
-
 const CartPage = () => {
   const user = useAuthStore((s) => s.user);
   const authStatus = useAuthStore((s) => s.authStatus);
   const cartItems = useCartStore((s) => s.cartItems);
-  const error = useCartStore((s) => s.error);
   const cartFetchError = useCartStore((s) => s.cartFetchError);
   const isCartLoading = useCartStore((s) => s.isLoading);
   const isMerging = useCartStore((s) => s.isMerging);
@@ -61,7 +48,6 @@ const CartPage = () => {
   const removeItem = useCartStore((s) => s.removeItem);
   const clearCart = useCartStore((s) => s.clearCart);
   const removeSelectedItems = useCartStore((s) => s.removeSelectedItems);
-  const clearError = useCartStore((s) => s.clearError);
   const unselectedItemIds = useCartStore((s) => s.unselectedItemIds);
   const toggleItemSelection = useCartStore((s) => s.toggleItemSelection);
   const setAllSelected = useCartStore((s) => s.setAllSelected);
@@ -106,13 +92,6 @@ const CartPage = () => {
     pathname,
     finishPageLoading,
   ]);
-
-  useEffect(() => {
-    if (error) {
-      showFailToast(error);
-      clearError();
-    }
-  }, [error, clearError]);
 
   // 재고가 확인된 구매 가능 상품만 선택 대상에 포함
   const availableItems = cartItems.filter(

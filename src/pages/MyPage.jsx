@@ -134,7 +134,7 @@ function Mypage() {
         setAddress(result.userInfo.address ?? "");
         setId(result.userInfo.id ?? "");
         finishPageLoading(pathname);
-      } catch (error) {
+      } catch {
         if (ignore || isSessionChanged()) return;
         showFailToast(
           "회원정보를 불러오기 실패하였습니다. 다시 시도 해주세요.",
@@ -200,7 +200,7 @@ function Mypage() {
       showSuccessToast("회원정보 수정 완료!");
       setShakingButton(false);
       setErrors("");
-    } catch (error) {
+    } catch {
       if (isSessionChanged()) return;
       setShakingButton(true);
       showFailToast("회원정보 수정이 실패하였습니다. 다시 시도해주세요.");
@@ -236,7 +236,7 @@ function Mypage() {
       clearAuthSession();
       showSuccessToast("회원 탈퇴가 완료되었습니다.");
       navigate("/");
-    } catch (error) {
+    } catch {
       if (isSessionChanged()) return;
       showFailToast("회원 탈퇴에 실패했습니다. 다시 시도해주세요.");
     } finally {

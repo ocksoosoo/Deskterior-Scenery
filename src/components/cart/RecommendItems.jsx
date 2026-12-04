@@ -8,6 +8,7 @@ import { getProducts } from "../../api/productsApi";
 import ProductCard from "../product/ProductCard";
 import useCartStore from "../../store/cartStore";
 import useProductCatalogStore from "../../store/productCatalogStore";
+import { createAuthSessionGuard } from "../../utils/createAuthSessionGuard";
 import {
   RecommendContainer,
   SectionTitle,
@@ -74,6 +75,8 @@ const RecommendItems = ({ cartLoaded }) => {
 
   // 장바구니 담는 함수
   const handleAddToCart = async (product) => {
+    const isSessionChanged = createAuthSessionGuard();
+
     try {
       const cartProduct = {
         ...product,
@@ -81,8 +84,10 @@ const RecommendItems = ({ cartLoaded }) => {
         imageUrl: product.images?.[0] || product.imageUrl,
       };
       await addToCart(cartProduct, 1);
+      if (isSessionChanged()) return;
       showSuccessToast("장바구니에 담았습니다.");
-    } catch (error) {
+    } catch {
+      if (isSessionChanged()) return;
       showFailToast("장바구니 담기에 실패했습니다.");
     }
   };

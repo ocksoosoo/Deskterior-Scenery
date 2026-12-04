@@ -4,7 +4,6 @@ import { cartApi } from "../api/cartApi";
 import useAuthStore from "./UseAuthStore";
 
 const checkIsLoggedIn = () => !!useAuthStore.getState().user;
-
 const isGuestItem = (item) => String(item.cartItemId).startsWith("local_");
 
 let cartSessionVersion = 0;
@@ -71,17 +70,12 @@ const useCartStore = create(
       };
 
       const runMemberAction = async (session, action) => {
-        try {
-          await action();
-        } catch (err) {
-          if (isCurrentSession(session)) {
-            set({ error: err.message });
-          }
-          throw err;
-        }
+        const result = await action();
 
         if (!isCurrentSession(session))
           throw new Error("로그인 상태가 변경되었습니다.");
+        if (result?.success === false)
+          throw new Error("장바구니 처리에 실패했습니다.");
       };
 
       const setSelection = (ids) => {
@@ -100,14 +94,12 @@ const useCartStore = create(
         cartItems: [],
         unselectedItemIds: [],
         isLoading: false,
-        error: null,
         cartFetchError: null,
         guestCartItems: [],
         guestUnselectedItemIds: [],
         memberSelection: null,
         memberCartLoaded: false,
         isMerging: false,
-        clearError: () => set({ error: null }),
         toggleItemSelection: (cartItemId) => {
           const ids = get().unselectedItemIds;
           setSelection(
@@ -129,7 +121,6 @@ const useCartStore = create(
 
           set({
             isLoading: true,
-            error: null,
             cartFetchError: null,
             ...(!get().memberCartLoaded && {
               cartItems: [],
@@ -312,7 +303,6 @@ const useCartStore = create(
             memberCartLoaded: false,
             isLoading: false,
             isMerging: false,
-            error: null,
             cartFetchError: null,
           });
         },
@@ -329,7 +319,6 @@ const useCartStore = create(
             memberCartLoaded: false,
             isLoading: false,
             isMerging: false,
-            error: null,
             cartFetchError: null,
           });
         },
@@ -352,7 +341,6 @@ const useCartStore = create(
             memberCartLoaded: false,
             isMerging: true,
             isLoading: true,
-            error: null,
             cartFetchError: null,
           });
 
@@ -422,7 +410,7 @@ const useCartStore = create(
             const localCount = get().cartItems.length;
 
             if (serverCount !== localCount) await get().fetchCart();
-          } catch (err) {}
+          } catch {}
         },
       };
     },

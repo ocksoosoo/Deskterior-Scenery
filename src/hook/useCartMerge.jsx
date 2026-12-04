@@ -50,6 +50,9 @@ function useCartMerge() {
   const syncCart = async (shouldMerge) => {
     if (!mountedRef.current) return false;
 
+    const isSessionChanged = createAuthSessionGuard();
+    const isCurrent = () => mountedRef.current && !isSessionChanged();
+
     try {
       if (shouldMerge) {
         const result = await mergeLocalCartToServer();
