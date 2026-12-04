@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import useCartStore from "../store/cartStore";
+import { showFailToast } from "../components/common/ShowToast";
+import { createAuthSessionGuard } from "../utils/createAuthSessionGuard";
 
-export default function useCartMerge() {
+function useCartMerge() {
   const mergeLocalCartToServer = useCartStore(
     (state) => state.mergeLocalCartToServer,
   );
@@ -50,13 +52,31 @@ export default function useCartMerge() {
 
     try {
       if (shouldMerge) {
-        await mergeLocalCartToServer();
+        const result = await mergeLocalCartToServer();
+
+        if (!isCurrent()) return false;
+        if (result?.failedCount > 0)
+          showFailToast(
+            `${result.failedCount}개의 상품을 장바구니로 옮기지 못했습니다.`,
+          );
       } else {
         await fetchCart();
       }
-    } catch (error) {}
 
-    return mountedRef.current;
+      if (!isCurrent()) return false;
+      if (useCartStore.getState().cartFetchError)
+        showFailToast("장바구니를 불러오지 못했습니다.");
+    } catch {
+      if (!isCurrent()) return false;
+
+      showFailToast(
+        shouldMerge
+          ? "장바구니 병합 중 오류가 발생했습니다."
+          : "장바구니를 불러오지 못했습니다.",
+      );
+    }
+
+    return isCurrent();
   };
 
   return {
@@ -66,3 +86,5 @@ export default function useCartMerge() {
     syncCart,
   };
 }
+
+export default useCartMerge;
