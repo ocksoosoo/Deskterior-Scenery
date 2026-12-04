@@ -172,6 +172,15 @@ export const ItemPrice = styled.p(({ theme }) => ({
   },
 }));
 
+export const StockStatusText = styled.p(({ theme }) => ({
+  margin: 0,
+  fontSize: theme.fontSize.xs,
+  color: theme.colors.error,
+  lineHeight: 1.5,
+  wordBreak: "keep-all",
+  overflowWrap: "anywhere",
+}));
+
 // 우
 export const ItemRight = styled.div(({ theme }) => ({
   display: "flex",
