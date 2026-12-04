@@ -112,6 +112,7 @@ const CategoryPage = ({ categoryId = "lighting" }) => {
 
       if (existingItem) {
         await removeItem(existingItem.cartItemId);
+        if (isSessionChanged()) return;
         showSuccessToast("장바구니에서 삭제했습니다.");
       } else {
         await addToCart({
@@ -124,7 +125,7 @@ const CategoryPage = ({ categoryId = "lighting" }) => {
         if (isSessionChanged()) return;
         showSuccessToast("장바구니에 담았습니다.");
       }
-    } catch (err) {
+    } catch {
       if (isSessionChanged()) return;
       showFailToast("장바구니 처리에 실패했습니다.");
     }

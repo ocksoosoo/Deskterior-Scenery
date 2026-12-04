@@ -20,7 +20,7 @@ import {
 import { getProduct } from "../../api/productsApi";
 import useCartStore from "../../store/cartStore";
 import useWishlistStore from "../../store/wishlistStore";
-import { getReviews, updateReview, deleteReview } from "../../api/reviewsApi";
+import { createReview, updateReview, deleteReview } from "../../api/reviewsApi";
 import useProductReviews from "../../hook/useProductReviews";
 import * as S from "../../styles/ProductDetail/ProductDetailPage.styles";
 

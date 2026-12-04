@@ -10,6 +10,8 @@ const ProductInfo = ({
   price = 0,
   description = "",
   onShare,
+  reviewError = false,
+  reviewsLoaded = true,
 }) => {
   const safeRating = Math.min(5, Math.max(0, Number(rating) || 0));
   const safePrice = Number(price) || 0;
@@ -22,10 +24,18 @@ const ProductInfo = ({
       <S.Title>{name}</S.Title>
 
       <S.RatingRow>
-        <S.Stars>
-          <StarRating value={safeRating} size={16} />
-        </S.Stars>
-        {safeRating.toFixed(1)} · 리뷰 {safeCount.toLocaleString("ko-KR")}개
+        {!reviewsLoaded ? (
+          <span role="status">리뷰 정보 조회 중...</span>
+        ) : reviewError ? (
+          <span>리뷰 정보 조회 실패</span>
+        ) : (
+          <>
+            <S.Stars>
+              <StarRating value={safeRating} size={16} />
+            </S.Stars>
+            {safeRating.toFixed(1)} · 리뷰 {safeCount.toLocaleString("ko-KR")}개
+          </>
+        )}
       </S.RatingRow>
 
       <S.PriceRow>
