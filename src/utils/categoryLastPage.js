@@ -4,7 +4,11 @@ const LAST_PAGE_STORAGE_KEY = "categoryLastPage";
 export function readLastPageMap() {
   try {
     const saved = sessionStorage.getItem(LAST_PAGE_STORAGE_KEY);
-    return saved ? JSON.parse(saved) : {};
+    const map = saved ? JSON.parse(saved) : {};
+
+    return map !== null && typeof map === "object" && !Array.isArray(map)
+      ? map
+      : {};
   } catch {
     return {};
   }

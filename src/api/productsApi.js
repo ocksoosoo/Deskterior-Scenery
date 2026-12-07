@@ -1,5 +1,6 @@
 import { clientApi } from "./clientApi";
 import { getCategoryById } from "../data/categories";
+import { getProductIdSegment } from "../utils/productId";
 
 // raw.stock/raw.badge → soldOut/isBest/isNew — 목록/상세 어디서든 이 함수 하나로만 판단한다
 export function deriveBadgeFields(raw) {
@@ -49,13 +50,16 @@ export async function getProducts(params = {}, options = {}) {
 
 // 상품 상세 조회 — GET /products/{productId}
 export async function getProduct(productId) {
-  const res = await clientApi(`/products/${productId}`); // { success, data }
+  const safeProductId = getProductIdSegment(productId);
+  const res = await clientApi(`/products/${safeProductId}`);
+
   return toProduct(res.data);
 }
 
 // 원본 상품 정보 반환 - getProductRaw()
 export async function getProductRaw(productId) {
-  const response = await clientApi(`/products/${productId}`);
+  const safeProductId = getProductIdSegment(productId);
+  const response = await clientApi(`/products/${safeProductId}`);
 
   if (response?.success === false || !response?.data)
     throw new Error("상품 정보를 불러오지 못했습니다.");

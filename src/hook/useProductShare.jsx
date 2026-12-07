@@ -1,16 +1,13 @@
 import { useCallback } from "react";
+import { isValidProductId } from "../utils/productId";
 import {
   showSuccessToast,
   showFailToast,
 } from "../components/common/ShowToast";
 
-export default function useProductShare({ productId, productName }) {
+function useProductShare({ productId, productName }) {
   const handleShare = useCallback(async () => {
-    if (
-      productId === null ||
-      productId === undefined ||
-      String(productId).trim() === ""
-    ) {
+    if (!isValidProductId(productId)) {
       showFailToast("공유할 상품 정보를 확인할 수 없습니다.");
       return;
     }
@@ -48,3 +45,5 @@ export default function useProductShare({ productId, productName }) {
 
   return handleShare;
 }
+
+export default useProductShare;

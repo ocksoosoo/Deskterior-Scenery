@@ -5,8 +5,14 @@ import { readLastPageMap, writeLastPage } from "../utils/categoryLastPage";
 
 // URL의 page 값 검증 (숫자 아님/정수 아님/1 미만이면 1페이지로 취급)
 function parsePageParam(value) {
+  if (
+    typeof value !== "number" &&
+    (typeof value !== "string" || !value || /[^0-9]/.test(value))
+  )
+    return 1;
   const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
+
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
 }
 
 // URL의 sort 값 검증 (지원하지 않는 값이면 기본값으로 보정)
@@ -23,9 +29,10 @@ function useCategoryPageParams(categoryId) {
   const search = searchParams.get("q") ?? "";
   const pageParam = searchParams.get("page");
   // URL에 page 있으면 그 값, 없으면 마지막으로 보던 페이지
-  const currentPage = pageParam
-    ? parsePageParam(pageParam)
-    : (readLastPageMap()[categoryId] ?? 1);
+  const currentPage =
+    pageParam !== null
+      ? parsePageParam(pageParam)
+      : parsePageParam(readLastPageMap()[categoryId]);
   const sortBy = parseSortParam(searchParams.get("sort"));
 
   const updateSearchParams = (updates, options) => {
@@ -44,7 +51,7 @@ function useCategoryPageParams(categoryId) {
 
   // 기억한 페이지로 시작했다면 주소창에도 반영 (새로고침/공유 시에도 유지)
   useEffect(() => {
-    if (!pageParam && currentPage > 1) {
+    if (pageParam === null && currentPage > 1) {
       updateSearchParams({ page: currentPage }, { replace: true });
     }
     // 마운트 시 한 번만 확인하면 되므로 categoryId만 의존성으로 둠

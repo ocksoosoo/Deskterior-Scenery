@@ -1,4 +1,5 @@
 import { clientApi } from "./clientApi";
+import { getProductIdSegment } from "../utils/productId";
 
 const getReviewData = (res, fallbackMessage) => {
   if (res?.success === false) throw new Error(res.message || fallbackMessage);
@@ -8,13 +9,16 @@ const getReviewData = (res, fallbackMessage) => {
 
 // 리뷰 목록 — GET /products/{productId}/reviews
 export async function getReviews(productId) {
-  const res = await clientApi(`/products/${productId}/reviews`);
+  const safeProductId = getProductIdSegment(productId);
+  const res = await clientApi(`/products/${safeProductId}/reviews`);
+
   return getReviewData(res, "리뷰를 불러오지 못했습니다.");
 }
 
 // 리뷰 작성 — POST /products/{productId}/reviews (로그인 필요)
 export async function createReview(productId, body) {
-  const res = await clientApi(`/products/${productId}/reviews`, {
+  const safeProductId = getProductIdSegment(productId);
+  const res = await clientApi(`/products/${safeProductId}/reviews`, {
     method: "POST",
     body: JSON.stringify(body),
   });
