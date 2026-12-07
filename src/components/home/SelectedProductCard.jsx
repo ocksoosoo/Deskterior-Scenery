@@ -1,5 +1,6 @@
 import { FadeLoader } from "react-spinners";
 import { useNavigate } from "react-router";
+import { getSafeImageUrl } from "../../utils/safeImageUrl";
 import { ChevronLeftIcon, ChevronRightIcon } from "../icons/Icons";
 import {
   ProductArea,
@@ -42,9 +43,10 @@ function SelectedProductCard({
 
   const price = selectedProduct?.price;
 
-  const formattedprice = typeof price === "number" && Number.isFinite(price)
-  ? `₩ ${price.toLocaleString("ko-KR")}`
-  : "가격 정보 없음";
+  const formattedprice =
+    typeof price === "number" && Number.isFinite(price)
+      ? `₩ ${price.toLocaleString("ko-KR")}`
+      : "가격 정보 없음";
 
   return (
     <ProductArea>
@@ -54,7 +56,7 @@ function SelectedProductCard({
             <FadeLoader />
           </span>
           <span>상품을 불러오는 중...</span>
-          </ProductLoading>
+        </ProductLoading>
       ) : productError ? (
         <ProductLoading role="alert">{productError}</ProductLoading>
       ) : (
@@ -70,16 +72,14 @@ function SelectedProductCard({
 
             <ProductContent>
               <ProductImage
-                src={selectedProduct.imageUrl}
+                src={getSafeImageUrl(selectedProduct.imageUrl)}
                 alt={selectedProduct.name}
               />
 
               <ProductInfo>
                 <ProductName>{selectedProduct.name}</ProductName>
 
-                <ProductPrice>
-                  {formattedprice}
-                </ProductPrice>
+                <ProductPrice>{formattedprice}</ProductPrice>
 
                 <ProductDescription>
                   {selectedProduct.description}

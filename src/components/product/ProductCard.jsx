@@ -6,6 +6,7 @@ import { showSuccessToast, showFailToast } from "../common/ShowToast";
 import useWishlistStore from "../../store/wishlistStore";
 import useCartStore from "../../store/cartStore";
 import { createAuthSessionGuard } from "../../utils/createAuthSessionGuard";
+import { getSafeImageUrl } from "../../utils/safeImageUrl";
 import PRODUCT_NAME_KO from "../../data/productNamesKo";
 import * as S from "../../styles/ListPageStyles/ProductCard.styles";
 
@@ -41,6 +42,7 @@ const ProductCard = ({
   const safeRating = Math.min(5, Math.max(0, Number(product.rating) || 0));
   const safeCount = Number(product.reviewCount) || 0;
   const safePrice = Number(product.price) || 0;
+  const safeImageUrl = getSafeImageUrl(product.imageUrl);
 
   // 빈(placeholder) 카드는 링크 없음
   const isClickable = Boolean(product?.id) && product.id !== "placeholder";
@@ -92,14 +94,14 @@ const ProductCard = ({
           </S.BadgeGroup>
         )}
 
-        {product.imageUrl &&
+        {safeImageUrl &&
           (isClickable ? (
             <S.ImageLink
               to={`/products/${product.id}`}
               aria-label={`${product.name} 상세 보기`}
             >
               <S.ProductImage
-                src={product.imageUrl}
+                src={safeImageUrl}
                 alt={product.name}
                 loading={imagePriority ? "eager" : "lazy"}
                 fetchPriority={imagePriority ? "high" : "auto"}
@@ -108,14 +110,13 @@ const ProductCard = ({
             </S.ImageLink>
           ) : (
             <S.ProductImage
-              src={product.imageUrl}
+              src={safeImageUrl}
               alt={product.name}
               loading={imagePriority ? "eager" : "lazy"}
               fetchPriority={imagePriority ? "high" : "auto"}
               decoding="async"
             />
           ))}
-
         <S.IconStack>
           <S.LikeButton
             type="button"

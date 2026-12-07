@@ -42,7 +42,9 @@ const CartItem = ({
 }) => {
   const theme = useTheme();
 
-  const [imageLoaded, setImageLoaded] = useState(false);
+  const [loadedImageUrl, setLoadedImageUrl] = useState(null);
+  const imageUrl = toResizedImageUrl(item.imageUrl, 100);
+  const imageLoaded = Boolean(imageUrl) && loadedImageUrl === imageUrl;
   const isUnavailable = isSoldOut || stockStatus !== "available";
   const isIncreaseDisabled =
     isCartMutating ||
@@ -83,16 +85,26 @@ const CartItem = ({
 
         <Link to={`/products/${item.productId}`}>
           <ImageBox>
-            {!imageLoaded && <ImageLoading>상품 불러오는 중...</ImageLoading>}
-            <ItemImage
-              src={toResizedImageUrl(item.imageUrl, 100)}
-              alt={item.name}
-              fetchPriority={isPriority ? "high" : "auto"}
-              loading={isPriority ? "eager" : "lazy"}
-              onLoad={() => setImageLoaded(true)}
-              onError={() => setImageLoaded(true)}
-              $isLoaded={imageLoaded}
-            />
+            {imageUrl ? (
+              <>
+                {!imageLoaded && (
+                  <ImageLoading>상품 불러오는 중...</ImageLoading>
+                )}
+                <ItemImage
+                  key={imageUrl}
+                  src={imageUrl}
+                  alt={item.name}
+                  fetchPriority={isPriority ? "high" : "auto"}
+                  loading={isPriority ? "eager" : "lazy"}
+                  onLoad={() => setLoadedImageUrl(imageUrl)}
+                  onError={() => setLoadedImageUrl(imageUrl)}
+                  $isLoaded={imageLoaded}
+                />
+              </>
+            ) : (
+              <ImageLoading>이미지 없음</ImageLoading>
+            )}
+
             {isSoldOut && <ImageOverlay />}
             {badges.length > 0 && (
               <BadgeGroup>
