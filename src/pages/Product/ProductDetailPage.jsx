@@ -22,6 +22,7 @@ import useCartStore from "../../store/cartStore";
 import useWishlistStore from "../../store/wishlistStore";
 import { createReview, updateReview, deleteReview } from "../../api/reviewsApi";
 import useProductReviews from "../../hook/useProductReviews";
+import useReviewHashScroll from "../../hook/useReviewHashScroll";
 import * as S from "../../styles/ProductDetail/ProductDetailPage.styles";
 
 const ProductDetailPage = () => {
@@ -93,33 +94,11 @@ const ProductDetailPage = () => {
     finishPageLoading(pathname);
   }, [productLoaded, reviewsLoaded, pathname, finishPageLoading]);
 
-  useEffect(() => {
-    if (!hash || !isCurrentProduct || !reviewsLoaded) return;
-
-    let settleTimer;
-    let scrolled = false;
-    const scrollToHash = () => {
-      if (scrolled) return;
-      scrolled = true;
-      observer.disconnect();
-      document
-        .querySelector(hash)
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-    const scheduleScroll = () => {
-      clearTimeout(settleTimer);
-      settleTimer = setTimeout(scrollToHash, 150);
-    };
-
-    const observer = new ResizeObserver(scheduleScroll);
-    observer.observe(document.body);
-    scheduleScroll();
-
-    return () => {
-      clearTimeout(settleTimer);
-      observer.disconnect();
-    };
-  }, [hash, isCurrentProduct, reviewsLoaded]);
+  useReviewHashScroll({
+    hash,
+    isCurrentProduct,
+    reviewsLoaded,
+  });
 
   const reviewCount = reviews.length;
   const averageRating =
