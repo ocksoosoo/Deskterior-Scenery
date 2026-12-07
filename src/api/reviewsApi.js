@@ -1,5 +1,5 @@
 import { clientApi } from "./clientApi";
-import { getProductIdSegment } from "../utils/productId";
+import { getProductIdSegment, getResourceIdSegment } from "../utils/productId";
 
 const getReviewData = (res, fallbackMessage) => {
   if (res?.success === false) throw new Error(res.message || fallbackMessage);
@@ -28,7 +28,8 @@ export async function createReview(productId, body) {
 
 // 리뷰 수정 — PATCH /reviews/{reviewId} (본인만)
 export async function updateReview(reviewId, body) {
-  const res = await clientApi(`/reviews/${reviewId}`, {
+  const safeReviewId = getResourceIdSegment(reviewId, "리뷰");
+  const res = await clientApi(`/reviews/${safeReviewId}`, {
     method: "PATCH",
     body: JSON.stringify(body),
   });
@@ -38,7 +39,8 @@ export async function updateReview(reviewId, body) {
 
 // 리뷰 삭제 — DELETE /reviews/{reviewId} (본인만)
 export async function deleteReview(reviewId) {
-  const res = await clientApi(`/reviews/${reviewId}`, {
+  const safeReviewId = getResourceIdSegment(reviewId, "리뷰");
+  const res = await clientApi(`/reviews/${safeReviewId}`, {
     method: "DELETE",
   });
 
