@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router";
 import { logout } from "../api/authApi";
 import { clearAuthSession } from "../utils/clearAuthSession";
+import { createAuthSessionGuard } from "../utils/createAuthSessionGuard";
 import {
   showSuccessToast,
   showFailToast,
@@ -16,19 +17,21 @@ function useLogout() {
     isLoggingOut = true;
 
     try {
+      const isSessionChanged = createAuthSessionGuard();
       let serverLogoutFailed = false;
 
       try {
-        await logout();
+        const result = await logout();
+        serverLogoutFailed = result?.success === false;
       } catch {
         serverLogoutFailed = true;
       }
 
+      if (isSessionChanged()) return;
       clearAuthSession();
 
       if (serverLogoutFailed) showFailToast("이 기기에서만 로그아웃됨.");
       else showSuccessToast("로그아웃되었습니다.");
-
       navigate("/");
     } finally {
       isLoggingOut = false;
