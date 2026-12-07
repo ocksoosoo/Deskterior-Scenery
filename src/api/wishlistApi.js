@@ -1,18 +1,19 @@
 import { clientApi } from "./clientApi";
+import { getProductIdSegment } from "../utils/productId";
 
 export const wishlistApi = {
   // 전체 조회
   getWishlist: () => clientApi("/wishlist"),
 
   // 상품 추가 (찜하기)
-  addWishlistItem: (productId) =>
-    clientApi(`/wishlist/${productId}`, {
+  addWishlistItem: async (productId) =>
+    clientApi(`/wishlist/${getProductIdSegment(productId)}`, {
       method: "POST",
     }),
 
   // 개별 상품 삭제 (찜 취소)
-  removeWishlistItem: (productId) =>
-    clientApi(`/wishlist/${productId}`, {
+  removeWishlistItem: async (productId) =>
+    clientApi(`/wishlist/${getProductIdSegment(productId)}`, {
       method: "DELETE",
     }),
 
