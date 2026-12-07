@@ -1,12 +1,18 @@
+import { getSafeImageUrl } from "./safeImageUrl";
+
 export const toResizedImageUrl = (url, width = 100) => {
-  if (!url) return "";
+  const safeUrl = getSafeImageUrl(url);
 
-  // 이미 wsrv.nl이 적용되어 있다면 그대로 반환
-  if (url.includes("wsrv.nl")) return url;
+  if (!safeUrl) return undefined;
 
-  // ImgBB 원본 URL에서 https:// 부분만 살짝 떼어냄
-  const cleanUrl = url.replace(/^https?:\/\//, "");
+  const parsedUrl = new URL(safeUrl);
 
-  // wsrv.nl 프록시 서버에 리사이징(+ WebP 압축) 요청 URL 생성
-  return `https://wsrv.nl/?url=${encodeURIComponent(cleanUrl)}&w=${width}&q=80&output=webp`;
+  if (parsedUrl.hostname === "wsrv.nl") return safeUrl;
+
+  const cleanUrl = safeUrl.replace(/^https:\/\//, "");
+
+  const safeWidth =
+    Number.isInteger(width) && width >= 1 && width <= 4096 ? width : 100;
+
+  return `https://wsrv.nl/?url=${encodeURIComponent(cleanUrl)}&w=${safeWidth}&q=80&output=webp`;
 };
