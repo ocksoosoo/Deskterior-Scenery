@@ -28,6 +28,18 @@ function useRestoreLogin() {
   const authStatus = useAuthStore((state) => state.authStatus);
 
   useEffect(() => {
+    const handleStorage = (event) => {
+      if (event.storageArea !== window.localStorage) return;
+      if (event.key === "token" || event.key === null) window.location.reload();
+    };
+    window.addEventListener("storage", handleStorage);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, []);
+
+  useEffect(() => {
     if (authStatus !== "checking") return;
 
     let ignore = false;
